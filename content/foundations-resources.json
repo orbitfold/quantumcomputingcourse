@@ -1,0 +1,72 @@
+[
+  {
+    "id": "V1",
+    "title": "IBM/Qiskit: Single Systems — Understanding Quantum Information & Computation, Lesson 01",
+    "url": "https://www.youtube.com/watch?v=3-c4xJa7Flk",
+    "kind": "YouTube",
+    "modules": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7
+    ],
+    "notes": "View the complex-number, probability, state-vector, measurement, and unitary-operation sections as the corresponding modules introduce them. Pause to reproduce each calculation. The linked text is the free core reading; video playback was not manually tested."
+  },
+  {
+    "id": "V6",
+    "title": "IBM/Qiskit: Multiple Systems — Understanding Quantum Information & Computation, Lesson 02",
+    "url": "https://www.youtube.com/watch?v=DfZZS8Spe7U",
+    "kind": "YouTube",
+    "modules": [
+      8,
+      9
+    ],
+    "notes": "For module 8 use tensor products (16:44 and 36:08), quantum states (41:28), and measurement (48:38); then revisit non-product states for module 9. These chapter markers are supplied by the official video description."
+  },
+  {
+    "id": "V7",
+    "title": "MIT OpenCourseWare: Quantum Information Science I (8.370x), Spring 2018",
+    "url": "https://www.ocw.mit.edu/courses/8-370x-quantum-information-science-i-spring-2018/",
+    "kind": "Free course with archived videos",
+    "modules": [
+      4
+    ],
+    "notes": "Follow the Part 1 link for foundations, reversible computation, and measurement. This is a free Open Learning Library archive, not a YouTube playlist. Graduate course pacing is faster than this exercise sequence."
+  },
+  {
+    "id": "IBM-SINGLE",
+    "title": "IBM Quantum Learning: Single Systems — Quantum Information",
+    "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information",
+    "kind": "Free reading",
+    "modules": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7
+    ]
+  },
+  {
+    "id": "IBM-CLASSICAL",
+    "title": "IBM Quantum Learning: Single Systems — Classical Information",
+    "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/classical-information",
+    "kind": "Free reading",
+    "modules": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "IBM-MULTIPLE",
+    "title": "IBM Quantum Learning: Multiple Systems",
+    "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/multiple-systems/introduction",
+    "kind": "Free reading",
+    "modules": [
+      8,
+      9
+    ]
+  }
+]

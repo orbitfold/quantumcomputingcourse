@@ -1,0 +1,850 @@
+[
+  {
+    "title": "Density operators and subsystems",
+    "lesson": "A state vector describes a pure state. More generally, a density operator rho is a Hermitian positive semidefinite matrix with trace one. Positive semidefinite means v† rho v is nonnegative for every vector v, equivalently all eigenvalues are nonnegative. A preparation that chooses normalized state psi_j with probability p_j has rho = sum_j p_j |psi_j><psi_j|. Ensemble descriptions are not unique: choosing |0> or |1> equally and choosing |+> or |-> equally both give I/2. Unless a classical record is provided, no measurement on that qubit distinguishes those preparations.\n\nFor an observable A, the expectation is Tr(rho A). A projective outcome with projector P occurs with probability Tr(P rho); conditioned on an outcome of nonzero probability, the state becomes P rho P / Tr(P rho). Ignoring the outcome instead sums the unnormalized branches. Unitary evolution is rho -> U rho U†. These expressions extend, rather than replace, the pure-state rules: substitute rho=|psi><psi| and recover the vector formula.\n\nPurity is Tr(rho²), between 1/d and 1 in dimension d. A density operator is pure exactly when its purity is one. For qubits write rho=(I+xX+yY+zZ)/2. Here X=[[0,1],[1,0]], Y=[[0,-i],[i,0]], and Z=diag(1,-1). A physical Bloch vector satisfies x²+y²+z²≤1. Its surface represents pure states; its interior represents mixed states. Do not equate classical uncertainty over a chosen ensemble with a uniquely determined hidden pure state.\n\nA bipartite state can be pure while each subsystem is mixed. With basis order |q0 q1>, the reduced state of q0 has entries (rho_A)[a,c]=sum_b rho_AB[2a+b,2c+b]. This partial trace is the unique operation satisfying Tr(rho_A A)=Tr(rho_AB(A tensor I)) for every local observable A. The reduced state of the Bell vector (|00>+|11>)/sqrt(2) is I/2. Thus local mixedness can arise from entanglement with an inaccessible system. A mixed joint state can also have classical correlations without entanglement.\n\nWorked example: rho=0.75|0><0|+0.25|1><1| is diag(0.75,0.25). Its Z expectation is 0.5, purity is 0.625, and X-measurement probabilities are both 0.5. A purification is sqrt(0.75)|00>+sqrt(0.25)|11>; tracing out the second qubit recovers rho. A purification is not unique, because changing the basis of the inaccessible purifying system can leave the reduced state unchanged.\n\nIn Python use conjugate transpose, not transpose, and compare floating-point matrices with a tolerance. Check Hermiticity, trace, and eigenvalues before interpreting probabilities. Tiny negative eigenvalues near machine precision can be roundoff; substantial negative values signal a nonphysical result. This module separates mathematical state descriptions, preparation records, and accessible observations. For each answer, identify which system is retained and which experimental record is available to the observer.",
+    "reading": "[IBM: General formulation of quantum information](https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information), density matrices; [Preskill notes](https://www.preskill.caltech.edu/ph229/), chapter 2.",
+    "video": "V4",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "A mixed qubit from its preparation",
+        "task": "Prepare |0> with probability 3/4 and |1> with probability 1/4. Write rho, its eigenvalues, Tr(rho²), and probabilities of X outcomes +1 and -1.",
+        "hint": "Use the outer products and |±>=(|0>±|1>)/sqrt(2).",
+        "answer": "rho=diag(3/4,1/4); eigenvalues 3/4,1/4; purity 5/8; X probabilities 1/2,1/2."
+      },
+      {
+        "mode": "M",
+        "title": "Two ensembles one operator",
+        "task": "Prove (|0><0|+|1><1|)/2=(|+><+|+|-><-|)/2. Explain why no qubit-only measurement distinguishes the ensembles when their preparation labels are unavailable.",
+        "hint": "Expand the off-diagonal entries and use Tr(E rho).",
+        "answer": "Both equal I/2. Every measurement effect E has identical probability Tr(E rho), so the unrecorded decompositions are operationally indistinguishable."
+      },
+      {
+        "mode": "E",
+        "title": "Detect a nonphysical estimate",
+        "task": "A Hermitian trace-one candidate is [[0.5,0.6],[0.6,0.5]]. Find its eigenvalues and decide whether it is a density matrix.",
+        "hint": "Symmetric and antisymmetric eigenvectors suffice.",
+        "answer": "Eigenvalues 1.1 and -0.1; not positive semidefinite, so not a density matrix despite correct trace and Hermiticity."
+      },
+      {
+        "mode": "P",
+        "title": "Density operator validator",
+        "task": "Write valid_density(rho,tol=1e-10) in NumPy. Require a square matrix, Hermiticity, trace one, and eigenvalues ≥-tol. Test diag(0.75,0.25), [[0.5,0.6],[0.6,0.5]], and [[1,1j],[0,0]]. Report all decisions.",
+        "hint": "Use eigvalsh only after checking Hermiticity; use absolute trace tolerance.",
+        "answer": "Decisions True, False, False. Reject nonsquare input explicitly. Checks must not silently symmetrize a non-Hermitian input into a valid state."
+      },
+      {
+        "mode": "E",
+        "title": "Bloch coordinates inside the sphere",
+        "task": "For rho=[[0.7,0.1-0.2j],[0.1+0.2j,0.3]], compute x,y,z and purity. Verify physicality from the Bloch norm.",
+        "hint": "The upper-right entry is (x-iy)/2.",
+        "answer": "(x,y,z)=(0.2,0.4,0.4); norm squared 0.36; eigenvalues 0.8,0.2; purity (1+0.36)/2=0.68."
+      },
+      {
+        "mode": "E",
+        "title": "Reduced state of an unequal pair",
+        "task": "For |psi>=sqrt(3)/2|00>+1/2|11>, compute both reduced states and their purity. Is the joint state pure?",
+        "hint": "Trace over matching indices of the discarded qubit.",
+        "answer": "Both reductions diag(3/4,1/4), purity5/8. The joint projector has purity1; unequal Schmidt coefficients still give entanglement."
+      },
+      {
+        "mode": "M",
+        "title": "Density checkpoint without notes",
+        "task": "Define a valid density matrix, derive Tr(rho A) for a classical ensemble, and give a pure two-qubit state with mixed single-qubit reductions. Then check your answer against the lesson.",
+        "hint": "Linearity of expectation connects ensemble and trace formulas.",
+        "answer": "Hermitian, PSD,trace1; sum p_j<psi_j|A|psi_j>=Tr((sum p_j|psi_j><psi_j|)A); Bell state has reductions I/2. Three separate claims with derivation are required."
+      },
+      {
+        "mode": "P",
+        "title": "Implement both partial traces",
+        "task": "Implement two partial traces for 4×4 arrays in |00>,|01>,|10>,|11> order using explicit index sums. Test |01><01| and the Bell projector. Verify local Z expectations from joint and reduced states.",
+        "hint": "Trace B: sum_b rho[2a+b,2c+b]; trace A: sum_a rho[2a+b,2a+d].",
+        "answer": "|01> gives rho_A=|0><0| and rho_B=|1><1|; Bell gives I/2 for both. Joint ZI and IZ expectations agree with reduced computations, respectively +1,-1 for |01> and 0,0 for Bell."
+      },
+      {
+        "mode": "M",
+        "title": "Pure joint states and entanglement",
+        "task": "Show that a normalized pure bipartite state is a product state exactly when its reduced state has rank one. You may use the Schmidt decomposition |psi>=sum_j sqrt(lambda_j)|a_j>|b_j>. Here lambda_j are nonnegative, sum_j lambda_j=1, and each family {|a_j>} and {|b_j>} is orthonormal. Discard zero-weight terms when counting rank.",
+        "hint": "The reduced eigenvalues are the Schmidt weights.",
+        "answer": "Rank1 means exactly one nonzero lambda_j=1, hence one product term. Conversely a product projector reduces to a rank-one projector. The argument does not classify arbitrary mixed states."
+      },
+      {
+        "mode": "E",
+        "title": "Conditional versus unread measurement",
+        "task": "Measure Z on |+>. Write the post-measurement state conditioned on +1, conditioned on -1, and with the result discarded. State all outcome probabilities.",
+        "hint": "Keep unnormalized branches until conditioning.",
+        "answer": "Each probability1/2; conditional states |0><0| and |1><1|; unread state I/2, not |+><+|."
+      },
+      {
+        "mode": "E",
+        "title": "A purification and its local predictions",
+        "task": "Purify diag(0.6,0.4) using two qubits. Compute probabilities of 00 and 11 and the first-qubit X expectation.",
+        "hint": "Use square roots as amplitudes.",
+        "answer": "sqrt(0.6)|00>+sqrt(0.4)|11>; probabilities0.6,0.4; local X expectation0. Other purifications related by a unitary on the second qubit also work."
+      },
+      {
+        "mode": "M",
+        "title": "Classical correlations are not sufficient",
+        "task": "Compare the Bell projector with rho_C=(|00><00|+|11><11|)/2. Find their local reductions and XX expectations. Explain why identical Z-basis correlations do not prove entanglement.",
+        "hint": "XX exchanges 00 and11; inspect joint coherences.",
+        "answer": "Both reductions I/2 and identical Z outcome distributions. Bell has <XX>=1, rho_C has0. rho_C is explicitly a mixture of product states, so Z correlations alone cannot certify entanglement."
+      },
+      {
+        "mode": "E",
+        "title": "Trace distance for a commuting pair",
+        "task": "Define D(rho,sigma)=Tr|rho-sigma|/2. For diag(0.8,0.2) and diag(0.3,0.7), compute D and equal-prior optimal state-discrimination success (1+D)/2.",
+        "hint": "The difference is diagonal, so absolute eigenvalues suffice.",
+        "answer": "Difference diag(0.5,-0.5), D=0.5, optimal success0.75. Computational-basis measurement followed by choosing the likelier state achieves it."
+      },
+      {
+        "mode": "M",
+        "title": "Subsystem synthesis checkpoint",
+        "task": "Without notes, explain why a mixed local state need not imply a mixed global state. Calculate the reduced state and X expectation of (|00>+i|11>)/sqrt(2), then contrast a globally mixed preparation with the same reduction.",
+        "hint": "Partial trace removes cross terms whose discarded indices differ.",
+        "answer": "Reduction I/2, X expectation0. The global vector is pure and entangled; the equally weighted mixture of |00>,|11> is globally mixed with the same local reduction. Local observations alone cannot distinguish them."
+      }
+    ]
+  },
+  {
+    "title": "Quantum channels and noise models",
+    "lesson": "An open system interacts with degrees of freedom that are not observed. Its evolution need not be unitary on that system, even when the larger closed system evolves unitarily. A quantum channel is a linear, completely positive, trace-preserving map. Complete positivity means the map remains positive when tensored with the identity on an arbitrary reference system. Positivity on isolated input states is insufficient: transposition preserves positivity by itself but fails this reference-system requirement.\n\nA Kraus representation is E(rho)=sum_k K_k rho K_k† with sum_k K_k†K_k=I. These conditions guarantee a channel. Kraus operators need not be unitary, and their representation is not unique. Individual branches can lose trace, whereas the summed channel preserves it. If the branch index is measured, its probability is the branch trace and its normalized state is obtained by dividing by that trace. If the environment is ignored, the branches are summed.\n\nThroughout this course the Pauli depolarizing convention is E_p(rho)=(1-p)rho+(p/3)(XrhoX+YrhoY+ZrhoZ), for 0≤p≤1. This is not the same parameterization as (1-p)rho+pI/2. In our convention the Bloch vector shrinks by lambda=1-4p/3, and complete depolarization occurs at p=3/4. For p>3/4 the Bloch vector reverses direction as it shrinks; the channel remains completely positive because its Kraus probabilities remain nonnegative. Always write a noise convention before comparing numerical error rates.\n\nA phase-flip channel is (1-p)rho+pZrhoZ. It preserves populations and multiplies off-diagonal entries by 1-2p. Amplitude damping with strength gamma uses K0=diag(1,sqrt(1-gamma)) and K1=[[0,sqrt(gamma)],[0,0]]. It relaxes |1> toward |0> and is not unital: E(I) differs from I. Worked example: damping |+><+| by gamma=0.36 gives [[0.68,0.4],[0.4,0.32]]. The excited-state probability becomes0.32 and the coherence becomes0.4.\n\nIndependent local noise on two qubits is represented by tensor products of the local Kraus operators. Independence is a modeling assumption, not a consequence of using qubits. Correlated errors such as a simultaneous ZZ flip can behave differently from separate Z flips. Composition order also matters for channels that do not commute. An exact density-matrix simulator tracks these distinctions but its memory grows as4^n, so it is a small-system teaching tool.\n\nContinuous-time Markovian dynamics can be written d rho/dt=-i[H,rho]+sum_j(L_j rho L_j†-{L_j†L_j,rho}/2). The braces mean AB+BA. This Lindblad form assumes a particular effective description; not every real device is Markovian. Finite-step approximations still require checks: a trace-preserving Euler step can produce negative eigenvalues if the step is too large. Validate numerical states and distinguish shot noise, model uncertainty, and numerical error. A channel parameter inferred from one observable should be checked against additional independent inputs and measurements.",
+    "reading": "[IBM: quantum channel basics](https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/quantum-channels/quantum-channel-basics); [Preskill notes](https://www.preskill.caltech.edu/ph229/), chapter 3.",
+    "video": "V4",
+    "exercises": [
+      {
+        "mode": "M",
+        "title": "Check Kraus completeness",
+        "task": "For K0=diag(1,sqrt(1-gamma)) and K1=[[0,sqrt(gamma)],[0,0]], 0≤gamma≤1, prove sum K†K=I and explain why K0 alone is not generally trace preserving.",
+        "hint": "Compute the two diagonal products.",
+        "answer": "Products diag(1,1-gamma) and diag(0,gamma) sum to I. The K0 branch trace depends on input excited-state population; it is a conditional branch, not the full channel."
+      },
+      {
+        "mode": "E",
+        "title": "Damping a coherent input",
+        "task": "Apply those amplitude-damping Kraus operators with gamma=0.36 to |+><+|. Give the full output matrix and Z expectation.",
+        "hint": "K0 reduces coherence by sqrt(1-gamma); K1 transfers population.",
+        "answer": "Output [[0.68,0.4],[0.4,0.32]], trace1 and <Z>=0.36."
+      },
+      {
+        "mode": "E",
+        "title": "Translate depolarizing conventions",
+        "task": "Our channel is E_p=(1-p)rho+(p/3)sum_{P=X,Y,Z}P rho P. Derive its Bloch multiplier and find p making every input I/2. Relate p to q in (1-q)rho+qI/2.",
+        "hint": "Each Bloch component keeps its sign for one Pauli and changes for two.",
+        "answer": "Multiplier1-4p/3; complete depolarization at p=3/4; q=4p/3. Restrict q≤1 if that second expression is interpreted as a literal mixture with I/2."
+      },
+      {
+        "mode": "P",
+        "title": "A Kraus-channel executor",
+        "task": "Implement apply_channel(rho,kraus) using NumPy. Check completeness at tolerance1e-10 and reject a non-complete list. Test amplitude damping gamma=0.36 on |+> and depolarizing p=0.75 on |0> and |+>.",
+        "hint": "Form K rho K.conj().T and sum; use a complex zero array.",
+        "answer": "Damping output [[0.68,0.4],[0.4,0.32]]; both depolarized inputs I/2. A lone K0 at gamma=0.36 must be rejected as a trace-preserving channel."
+      },
+      {
+        "mode": "E",
+        "title": "Dephasing differs from depolarizing",
+        "task": "Apply (1-p)rho+pZrhoZ to |+><+| and |0><0| at p=1/2. Compare the outputs with complete depolarization.",
+        "hint": "Z reverses |+> to |-> but leaves |0> unchanged.",
+        "answer": "|+> becomes I/2; |0> stays |0><0|. Depolarization sends both to I/2, so the two channels are different."
+      },
+      {
+        "mode": "M",
+        "title": "Why positivity is not enough",
+        "task": "Partial-transpose the second qubit of the Bell projector (|00>+|11>)/sqrt(2). Compute its eigenvalues and conclude whether matrix transposition can be a physical channel on an arbitrary subsystem.",
+        "hint": "Off-diagonal |00><11| becomes |01><10|.",
+        "answer": "Partial transpose has eigenvalues1/2,1/2,1/2,-1/2. Transposition is positive but not completely positive, so it is not an allowed unrestricted subsystem channel."
+      },
+      {
+        "mode": "M",
+        "title": "Noise retrieval checkpoint",
+        "task": "Without notes, state Kraus completeness, distinguish unital from trace preserving, and derive the excited population after damping gamma starting from |1>.",
+        "hint": "Unital tests E(I); trace preservation tests sum K†K.",
+        "answer": "Completeness sum K†K=I; unital E(I)=I is different. Output diag(gamma,1-gamma), excited probability1-gamma. Amplitude damping is trace preserving but nonunital for gamma>0."
+      },
+      {
+        "mode": "P",
+        "title": "Local versus correlated phase errors",
+        "task": "In NumPy apply independent phase flips of probability1/2 to both qubits of a Bell projector using four Kraus operators. Separately apply (rho+ZZ rho ZZ)/2. Compare matrices and Bell-state fidelity <Phi+|rho|Phi+>.",
+        "hint": "Independent tensor-product branches and one correlated branch set are different channels.",
+        "answer": "Independent result (|00><00|+|11><11|)/2 with fidelity1/2. Correlated ZZ leaves the Bell projector unchanged, fidelity1. Both preserve trace and positivity."
+      },
+      {
+        "mode": "E",
+        "title": "Compose relaxation channels",
+        "task": "Apply amplitude damping gamma1=0.2 then gamma2=0.3 to an arbitrary qubit. Derive the effective damping strength, checking populations and coherences.",
+        "hint": "Surviving excited population multiplies by (1-gamma1)(1-gamma2).",
+        "answer": "gamma_eff=1-0.8×0.7=0.44; coherence multiplies by sqrt(0.56), consistent with the same amplitude-damping channel."
+      },
+      {
+        "mode": "E",
+        "title": "A channel-order counterexample",
+        "task": "Start in |0>. Compare X followed by amplitude damping gamma=1/4 against damping followed by X. Give the final excited-state probability in each order.",
+        "hint": "The initial ground state is fixed by damping.",
+        "answer": "First order gives3/4; second gives1. Thus the channel and gate do not commute."
+      },
+      {
+        "mode": "M",
+        "title": "Derive a Lindblad population equation",
+        "task": "With H=0 and L=sqrt(kappa)|0><1|, derive d rho_11/dt and solve it for rho_11(0)=1. State the trace-preserving ground-population change.",
+        "hint": "Evaluate the 11 entry of LrhoL†-{L†L,rho}/2.",
+        "answer": "d rho_11/dt=-kappa rho_11, hence exp(-kappa t); ground population1-exp(-kappa t). Coherences decay at rate kappa/2."
+      },
+      {
+        "mode": "E",
+        "title": "Euler can violate positivity",
+        "task": "Approximate that decay from |1><1| by one forward-Euler step of duration dt with kappa dt=1.2. Write the resulting density candidate and diagnose it.",
+        "hint": "Euler uses rho11'=1-kappa dt.",
+        "answer": "Candidate diag(1.2,-0.2), trace1 but negative eigenvalue; not physical. Exact evolution gives diag(1-e^-1.2,e^-1.2), which is physical."
+      },
+      {
+        "mode": "M",
+        "title": "Environment record versus system channel",
+        "task": "A dephasing interaction maps |0>|0_E>→|0>|0_E> and |1>|0_E>→|1>|1_E>. Start with |+>|0_E>. Give the joint state and the system state when the environment is discarded.",
+        "hint": "The interaction creates a Bell-like superposition.",
+        "answer": "Joint (|00>+|11>)/sqrt(2); system I/2. The larger evolution can be unitary while reduced evolution is nonunitary; tracing out the environment loses accessible coherence."
+      },
+      {
+        "mode": "M",
+        "title": "Noise-model synthesis checkpoint",
+        "task": "Without notes, predict whether pure dephasing, amplitude damping, or complete depolarization preserves |0>. For each, provide a mathematical reason. State one observation insufficient to identify a channel uniquely.",
+        "hint": "Compare action on populations and coherences; a channel is more than one test state.",
+        "answer": "Dephasing and damping preserve |0>; complete depolarization sends it to I/2. A single input-output pair cannot generally identify all channel parameters; e.g., dephasing and damping both fix |0> but differ on |1> and |+>."
+      }
+    ]
+  },
+  {
+    "title": "Characterization, tomography, and benchmarking",
+    "lesson": "A quantum device produces samples, not a complete state description on demand. State tomography reconstructs a density matrix from many independently prepared copies measured in different bases. For a qubit, estimates x=<X>, y=<Y>, z=<Z> give the linear-inversion estimate rho=(I+xX+yY+zZ)/2. A Pauli measurement has outcomes ±1, so if n_plus of N observations are positive, its sample mean is 2 n_plus/N-1. Measurements in different bases generally require separate copies; measuring X then Y on the same copy is not the same experiment.\n\nFinite sampling can produce a Bloch vector longer than one. The resulting linear estimate is not positive semidefinite even if each individual sample mean lies between -1 and1. Projecting the estimate back into the state space can ensure physicality, but introduces a statistical procedure whose uncertainty must be assessed. For this module a simple radial projection replaces r by r/max(1,norm(r)); this is a teaching estimator, not a universal substitute for likelihood-based tomography. Report the raw estimate as well as the constrained one.\n\nFor ±1 measurements of mean mu, the single-shot variance is1-mu². The sample-mean variance for N independent copies is (1-mu²)/N. Shot uncertainty describes the chosen preparation and measurement model. It does not automatically include calibration drift, correlated outcomes, or wrong measurement axes. Worked example: 700 positive outcomes out of1000 give mean0.4 and plug-in standard error sqrt(0.84/1000), about0.02898. The state fidelity to a known pure target psi is <psi|rho|psi>; specify this convention because other sources use the square root of this quantity.\n\nReadout calibration models observed probabilities q as M p, with each column of M summing to one. Inverting M can remove bias under that model, but usually magnifies variance and may produce negative corrected probabilities. Calibration also consumes shots and can drift. These costs belong in a fair comparison. Error mitigation changes an estimator; quantum error correction encodes information and uses syndromes to diagnose errors during computation. They are not interchangeable terms.\n\nRandomized benchmarking often fits survival data to A lambda^m+B as sequence length m changes. Under a suitable gate-independent depolarizing approximation, a qubit's average infidelity is (1-lambda)/2. A and B absorb aspects of preparation and measurement. The fit is a model-dependent summary, not a promise that every circuit fails at that rate. Coherent errors, leakage, correlations, gate dependence, and drift can invalidate naive extrapolation.\n\nA strong characterization report names the target quantity, preparations, bases, shots, estimator, uncertainty calculation, and model checks. Separate an exact density-matrix prediction from a simulated sample and from real hardware evidence. Use held-out settings or repetitions to challenge the model. The exercises use small exact examples so discrepancies can be traced to assumptions instead of hidden software behavior.",
+    "reading": "[IBM: General formulation of quantum information](https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information), measurements and density matrices; [Magesan, Gambetta and Emerson: randomized benchmarking](https://arxiv.org/abs/1009.3639).",
+    "video": "V4",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Reconstruct from Pauli counts",
+        "task": "Independently measure X,Y,Z on100 copies each, obtaining positive counts60,50,80. Compute the linear-inversion Bloch vector, matrix, eigenvalues, and purity.",
+        "hint": "Each mean is2n_plus/N-1.",
+        "answer": "r=(0.2,0,0.6); rho=[[0.8,0.1],[0.1,0.2]]; eigenvalues(1±sqrt(0.4))/2≈0.816228,0.183772; purity0.7."
+      },
+      {
+        "mode": "E",
+        "title": "Shot uncertainty for an observable",
+        "task": "A Z measurement gives700 positive outcomes among1000 independent copies. Compute mean, plug-in SE, and a normal95% interval mean±1.96SE. State one condition under which that interval is unreliable.",
+        "hint": "For ±1 samples use variance1-mean².",
+        "answer": "Mean0.4; SE≈0.028983; interval≈[0.343194,0.456806]. Small samples or means near boundaries can impair this normal interval; drift or dependence also violates the sampling model."
+      },
+      {
+        "mode": "M",
+        "title": "Why three bases need copies",
+        "task": "Explain why measuring X then Y then Z on one unknown qubit does not give three samples from its original state's corresponding observables. Give |0> as a counterexample.",
+        "hint": "Projective measurements change the state.",
+        "answer": "An initial X measurement makes |0> into |+> or |->. Later Z is then random, although Z on a fresh |0> is deterministically+1. Use independently prepared copies for the three original-state distributions."
+      },
+      {
+        "mode": "P",
+        "title": "Tomography simulation with physicality audit",
+        "task": "For true r=(0.3,-0.4,0.5), use np.random.default_rng(219) to simulate one positive-outcome count per Pauli basis from N=1000 independent copies using binomial(N,(1+r_j)/2). Reconstruct rho and report counts, eigenvalues, and Frobenius error against the true rho.",
+        "hint": "Fix draw order X,Y,Z; reconstruct off-diagonal (x-iy)/2.",
+        "answer": "Analytic true eigenvalues (1±sqrt(0.5))/2 and purity0.75. Empirical values need not equal truth. Submit reproducible counts and check Hermiticity and trace1; report any negative eigenvalue instead of hiding it."
+      },
+      {
+        "mode": "E",
+        "title": "Constrain an impossible Bloch estimate",
+        "task": "Raw tomography gives r=(0.8,0.8,0.2). Compute its norm, raw eigenvalues, and radial projection r/max(1,norm(r)). State the projected purity.",
+        "hint": "norm²=1.32 and qubit eigenvalues are(1±norm)/2.",
+        "answer": "norm=sqrt(1.32)≈1.148913; eigenvalues≈1.074456,-0.074456. Projected r≈(0.696311,0.696311,0.174078); norm1 and purity1. Physicality does not establish that the true state is pure."
+      },
+      {
+        "mode": "E",
+        "title": "Calibrated readout inversion",
+        "task": "Let q=M p with M=[[0.9,0.2],[0.1,0.8]], columns true outcomes0,1. Observed q=(0.62,0.38). Solve p and compute the corrected Z expectation.",
+        "hint": "q0=0.2+0.7p0.",
+        "answer": "p0=0.6,p1=0.4; corrected <Z>=0.2. The raw mean is0.24; correction assumes M is accurate and stable."
+      },
+      {
+        "mode": "M",
+        "title": "Characterization retrieval checkpoint",
+        "task": "Without notes, give the qubit linear-inversion formula, explain a possible negative eigenvalue, and distinguish shot uncertainty from calibration error.",
+        "hint": "Trace1 and Hermiticity do not ensure positivity.",
+        "answer": "rho=(I+xX+yY+zZ)/2; independently noisy means can imply norm(r)>1. Shot uncertainty concerns repeated sampling under a model; calibration error changes that model and is not repaired merely by more shots."
+      },
+      {
+        "mode": "P",
+        "title": "Readout correction variance cost",
+        "task": "With true p0=0.6 and the preceding M, simulate2000 independent experiments ofN=1000 shots using rng=default_rng(220). Each observed zero count is binomial(1000,0.62). Compare raw and corrected Z means, biases relative to0.2, and empirical SDs. Do not clip corrected estimates.",
+        "hint": "Corrected p0=(q0-0.2)/0.7.",
+        "answer": "Raw mean expectation0.24,bias0.04; corrected expectation0.2,bias0. Theoretical raw SD=2sqrt(0.62×0.38/1000)≈0.0306985; corrected SD≈0.0438550. Empirical differences should be reported with sampling variability."
+      },
+      {
+        "mode": "E",
+        "title": "Extract an idealized benchmark decay",
+        "task": "In a stipulated model P(m)=0.5+0.5lambda^m, P(10)=0.9. Calculate lambda and inferred qubit average infidelity r=(1-lambda)/2.",
+        "hint": "lambda^10=0.8.",
+        "answer": "lambda=0.8^(1/10)≈0.977933;r≈0.0110336. This is inference within the stipulated depolarizing model, not an unrestricted physical gate guarantee."
+      },
+      {
+        "mode": "M",
+        "title": "Expose a benchmark overclaim",
+        "task": "A report fits P(m)=A lambda^m+B and calls1-lambda the probability that every gate fails independently. Identify two unsupported steps and give a more defensible statement.",
+        "hint": "A fitted decay, average infidelity, and per-circuit failure are distinct quantities.",
+        "answer": "Depolarizing dimension factors are omitted; independence and gate-independent noise are not established. Report the fitted decay and assumptions; characterize actual circuits separately rather than turning it into a universal failure probability."
+      },
+      {
+        "mode": "E",
+        "title": "Fidelity depends on the target",
+        "task": "For rho=diag(0.8,0.2), calculate pure-target fidelities F_0=<0|rho|0> and F_plus=<+|rho|+>. Explain why one scalar does not specify the state.",
+        "hint": "A target overlap is a single linear functional.",
+        "answer": "F_0=0.8,F_plus=0.5. Many states share a specified target overlap; full qubit tomography requires three real parameters."
+      },
+      {
+        "mode": "M",
+        "title": "Distinguish correction from mitigation",
+        "task": "Classify: encoding one logical qubit into several physical qubits and repeatedly measuring parity; inverting a readout calibration matrix; fitting measurements at amplified noise to zero noise. For each name one additional resource or assumption.",
+        "hint": "Only one procedure protects encoded information through syndrome information.",
+        "answer": "First is error correction and requires extra qubits/checks/decoder. Others are error mitigation: accurate stable readout model, or a justified extrapolation/noise-scaling model, plus extra shots. Mitigation does not create an encoded logical qubit."
+      },
+      {
+        "mode": "E",
+        "title": "A two-point extrapolation",
+        "task": "Assume E(epsilon)=E0+c epsilon exactly. Measurements yield E(0.01)=0.7 and E(0.02)=0.6, each with independent SE0.02. Estimate E0=2E(0.01)-E(0.02) and its SE.",
+        "hint": "Variance scales with squared coefficients.",
+        "answer": "E0_hat=0.8; SE=sqrt(4+1)×0.02≈0.0447214. The estimator amplifies uncertainty; nonlinear noise dependence would introduce bias not covered by this SE."
+      },
+      {
+        "mode": "M",
+        "title": "Tomography synthesis checkpoint",
+        "task": "Without notes, design a qubit characterization using fresh copies: name three bases, counts-to-means rule, physicality check, and one held-out prediction. Explain what you would report if the prediction fails.",
+        "hint": "A fourth measurement axis can test consistency.",
+        "answer": "X,Y,Z; means2n_plus/N-1; check norm(r)≤1 or PSD. Predict an axis n via (1+r·n)/2, e.g.(X+Z)/sqrt(2). Disagreement beyond sampling error motivates model/calibration/drift investigation, not silent removal of the held-out result."
+      }
+    ]
+  },
+  {
+    "title": "Quantum error correction and stabilizers",
+    "lesson": "Quantum error correction stores a logical state in a subspace of a larger physical system. The aim is to learn an error syndrome without learning the logical amplitudes. Repetition in the computational basis maps alpha|0>+beta|1> to alpha|000>+beta|111>. This is an encoding isometry, not a forbidden device producing three independent copies of an unknown qubit. A general superposition becomes entangled, and each individual physical qubit need not equal the original state.\n\nFor the three-qubit bit-flip code the stabilizer checks are Z0Z1 and Z1Z2. The code space is their common+1 eigenspace. These checks commute and reveal whether neighboring bits disagree. A single X error anticommutes with the checks containing its site, producing syndrome (-,+),(-,-),or(+,-) for errors on q0,q1,q2 respectively. The identity has(+,+). Applying the inferred X reverses a single bit flip. Measuring the checks on alpha|000>+beta|111> does not distinguish its logical basis components, because both satisfy the same checks.\n\nThis simple code does not correct arbitrary one-qubit errors. A Z on any site changes the relative phase of the two codewords and has trivial bit-flip syndrome. Logical operators can preserve the code space while changing encoded information. For this code X_L=X0X1X2 and Z_L=Z0 are valid choices. Weight means the number of nonidentity tensor factors. Although the code corrects one X error, its quantum distance against arbitrary Pauli errors is one because a weight-one logical Z exists.\n\nA stabilizer code on n qubits with n-k independent commuting Pauli generators and no -I in the stabilizer group encodes k logical qubits. Anticommuting generators cannot have a simultaneous eigenvector with the assigned eigenvalues. The full code distance is the minimum weight of a Pauli that commutes with every stabilizer but acts nontrivially on the code space. A distance-d code corrects arbitrary errors on up to floor((d-1)/2) unknown locations, under ideal syndrome and recovery assumptions. Known erasure locations permit a different bound: up to d-1 erasures.\n\nWorked example: independent bit flips with probability p on each of three physical qubits cause majority decoding to fail when two or three flip. The failure probability is3p²(1-p)+p³=3p²-2p³. At p=0.1 it is0.028, smaller than0.1. This comparison excludes encoding, decoding, and check errors and concerns bit flips only. Adding noisy operations changes the calculation.\n\nThe general correctability condition is P E_a†E_b P=c_ab P for code projector P and the specified error set. It says the errors cannot reveal or alter logical information in a way that recovery cannot undo. Use it as a bridge to more capable codes, not a reason to infer that any redundancy corrects any noise. In coding exercises verify both the syndrome and preservation of an arbitrary logical superposition.",
+    "reading": "[IBM: Correcting quantum errors](https://quantum.cloud.ibm.com/learning/en/courses/foundations-of-quantum-error-correction/correcting-quantum-errors/introduction); [Preskill notes](https://www.preskill.caltech.edu/ph229/), chapter7.",
+    "video": "V5",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Encode without cloning",
+        "task": "Encode (sqrt(3)|0>+i|1>)/2 as alpha|000>+beta|111>. Write the eight amplitudes and the reduced density matrix of q0. Compare with the original pure state.",
+        "hint": "Only positions000 and111 are populated.",
+        "answer": "Amplitudes sqrt(3)/2 at000 and i/2 at111, others0. Reduced rho0=diag(3/4,1/4), whereas the original has off-diagonal -i sqrt(3)/4. Encoding did not produce independent copies."
+      },
+      {
+        "mode": "E",
+        "title": "Derive the bit-flip syndrome table",
+        "task": "For checks S1=ZZI,S2=IZZ, list eigenvalue syndromes for I,XII,IXI,IIX acting on the code alpha|000>+beta|111>.",
+        "hint": "X anticommutes with Z on its own qubit.",
+        "answer": "I:(+,+);XII:(-,+);IXI:(-,-);IIX:(+,-). The values do not depend on alpha,beta."
+      },
+      {
+        "mode": "M",
+        "title": "Why parity preserves logical coherence",
+        "task": "Prove that measuring ZZI and IZZ leaves alpha|000>+beta|111> unchanged for no error. Contrast measuring all three physical qubits in Z and retaining their individual outcomes.",
+        "hint": "Both codewords share stabilizer eigenvalues, but individual Z outcomes distinguish them.",
+        "answer": "The encoded vector is already a+1 eigenvector of both checks, so check projections preserve it. Full Z measurement yields000 or111 and destroys the relative coherence of an unknown superposition."
+      },
+      {
+        "mode": "P",
+        "title": "Correct every single X error",
+        "task": "Build encoded psi=(sqrt(3)|000>+i|111>)/2 and checks ZZI,IZZ with NumPy. For each I,XII,IXI,IIX, compute syndromes, apply the syndrome-table correction, and verify state fidelity1 within1e-10.",
+        "hint": "Use expectation values to identify exact eigenvalue syndromes.",
+        "answer": "All four corrected states equal psi up to global phase and fidelity1; wrong-qubit correction should fail a test. Keep q0 as most significant in all tensor products."
+      },
+      {
+        "mode": "E",
+        "title": "A phase error escapes the checks",
+        "task": "Apply ZII to (|000>+|111>)/sqrt(2). Find both parity syndromes and fidelity with the input. Explain the limitation.",
+        "hint": "ZII commutes with both Z checks.",
+        "answer": "Output(|000>-|111>)/sqrt(2), syndrome(+,+), fidelity0. The bit-flip code does not correct a phase error merely because it uses three physical qubits."
+      },
+      {
+        "mode": "E",
+        "title": "Logical operators and distance",
+        "task": "Verify X_L=XXX and Z_L=ZII act as logical X and Z on span{|000>,|111>}. Find the full quantum distance using the existence of weight-one Z_L.",
+        "hint": "A logical operator preserves the code space but is not identity there.",
+        "answer": "XXX swaps codewords, ZII changes the sign of|111>; they anticommute on the code. A weight-one nontrivial logical operator exists, so distance1 against arbitrary errors."
+      },
+      {
+        "mode": "M",
+        "title": "Error-correction retrieval checkpoint",
+        "task": "Without notes, reproduce the four bit-flip syndromes, explain why syndrome measurement is not a logical-state measurement, and state what noise this code fails to correct.",
+        "hint": "Checks share eigenvalues on both logical basis states.",
+        "answer": "Table(+,+),(-,+),(-,-),(+,-) for I,X0,X1,X2; checks reveal an error subspace without alpha,beta; phase errors are not corrected. Each claim needs an explicit reason."
+      },
+      {
+        "mode": "P",
+        "title": "Exhaustive majority-decoder audit",
+        "task": "Enumerate all8 independent X-error patterns on the three-qubit code. Use the single-error syndrome table for recovery, classify residual identity versus logical XXX, and sum pattern probabilities for p=0.1.",
+        "hint": "An error of weight2 shares a syndrome with a complementary weight1 pattern.",
+        "answer": "Weight0 or1 recover; weight2 or3 yield logical X. Failure3p²(1-p)+p³=0.028. Enumeration must not count only the all-three-error event."
+      },
+      {
+        "mode": "E",
+        "title": "Count a stabilizer code space",
+        "task": "For four qubits take independent generators XXXX,ZZZZ. Verify commutation and compute the code-space dimension and logical-qubit count.",
+        "hint": "Four local anticommutations yield an overall positive sign.",
+        "answer": "Generators commute; two independent constraints give dimension2^(4-2)=4 and k=2 logical qubits. Neither generator alone specifies a unique state."
+      },
+      {
+        "mode": "M",
+        "title": "An impossible stabilizer specification",
+        "task": "Explain why a nonzero state cannot simultaneously satisfy XII|psi>=|psi> and ZII|psi>=|psi>.",
+        "hint": "Reverse operator order and use anticommutation.",
+        "answer": "Assuming both+1 gives XZ|psi>=|psi> and ZX|psi>=|psi>, but XZ=-ZX forces |psi>=-|psi>, hence zero; no physical state satisfies both."
+      },
+      {
+        "mode": "E",
+        "title": "Unknown errors versus known erasures",
+        "task": "A stipulated code has distance5. How many arbitrary unknown-location errors can it guarantee correcting, and how many known-location erasures? State the idealization.",
+        "hint": "Bounds are2t<d and e<d.",
+        "answer": "Two arbitrary errors or four erasures, with exact code/recovery and reliable syndrome assumptions; not a guarantee under arbitrary additional faulty recovery operations."
+      },
+      {
+        "mode": "M",
+        "title": "Check the correctability condition in one case",
+        "task": "For P=|000><000|+|111><111| and error set{I,XII}, compute PIP, PXIIP, and P(XII)†(XII)P. Does the Knill-Laflamme condition hold for this set?",
+        "hint": "X on q0 maps codewords outside the code space.",
+        "answer": "PIP=P;PXIIP=0;P X0†X0 P=P. Constants form identity2×2, so the set is correctable. This checks only this error set, not all single-qubit errors."
+      },
+      {
+        "mode": "E",
+        "title": "When repetition helps in its ideal model",
+        "task": "Solve3p²-2p³<p for0<p<1. Interpret the boundary at p=1/2 without generalizing it to a fault-tolerance threshold.",
+        "hint": "Factor the difference as p(1-p)(2p-1).",
+        "answer": "Improvement holds0<p<1/2, equality at1/2. This is the ideal three-bit majority channel with noiseless correction, not the threshold of a real quantum architecture."
+      },
+      {
+        "mode": "M",
+        "title": "Stabilizer synthesis checkpoint",
+        "task": "Without notes, compare the code generated by ZZI,IZZ with a hypothetical distance3 code correcting all one-qubit errors. Identify why threefold repetition is insufficient and name the extra information a full resource claim needs.",
+        "hint": "Separate distance, error model, and noisy implementation.",
+        "answer": "Repetition has undetected weight-one logical Z and full distance1. A distance3 code handles arbitrary single-qubit errors ideally. Resource claims additionally need syndrome circuitry, check faults, decoder, connectivity, timing, and logical error rates under a specified noise model."
+      }
+    ]
+  },
+  {
+    "title": "Fault tolerance, surface codes, and resource estimates",
+    "lesson": "An error-correcting code is not yet a fault-tolerant computer. Encoding, syndrome extraction, gates, measurements, and recovery can themselves fail. A fault-tolerant construction limits how faults spread and combines repeated checks with a decoding rule. A single physical fault must not casually turn into an uncorrectable many-qubit error. For a CNOT, an X on the control propagates to X on control and target; a Z on the target propagates to Z on control and target. This directionality matters when ancillas interact with several data qubits.\n\nSurface-code families use local commuting X-type and Z-type parity checks on a two-dimensional layout. A data error changes nearby check outcomes; repeated rounds add a time dimension so a decoder can distinguish persistent data faults from faulty measurements. Boundary choices determine logical operators. A distance-d patch has a shortest nontrivial logical string of weight d in an idealized geometric description. One isolated noisy check result is not automatically a data error at a known location. Correlated faults and leakage require explicit treatment beyond an independent Pauli model.\n\nFor arithmetic exercises we stipulate a rotated planar patch budget of d² data qubits and d²-1 syndrome qubits, giving2d²-1 physical qubits per stored logical patch. This excludes routing, factories, spare qubits, and control hardware. Different layouts and operations have different overheads. The formula is a teaching accounting model, not an engineering specification for all surface-code devices. Similarly, use p_L=A(p/p_th)^((d+1)/2) only when an exercise explicitly stipulates it. Real constants and the relevant meaning of a logical error probability depend on circuit, decoder, noise, and the time unit.\n\nWorked example: A=0.1, p=0.001, p_th=0.01 gives p_L=10^(-(d+3)/2). At d=7 it is10^-5 per stipulated logical opportunity. A computation with1000 such opportunities has union-bound failure at most0.01, without requiring independence. If errors are independent, its failure is1-(1-p_L)^1000. Confusing probability per cycle with probability per logical gate can change an estimate by orders of magnitude.\n\nClifford operations are especially convenient in stabilizer descriptions, but universal computation needs a non-Clifford resource. One approach injects and distills noisy magic states consumed by non-Clifford gates. Factories contribute qubits, time, and error budget. A T count is the total number of T gates; T depth measures sequential non-Clifford layers under a scheduling model. Neither alone describes full wall time. Factory throughput, routing, feed-forward, and Clifford operations can become bottlenecks.\n\nResource estimation should connect a declared algorithm and accuracy target to logical circuits, then to code distance, cycle time, parallelism, and physical resources. State every simplification and show a sensitivity analysis. A lower logical error rate does not prove a faster or cheaper computation if achieving it requires much more hardware and time. These exercises emphasize defensible accounting rather than forecasting when a particular machine will exist.",
+    "reading": "[Preskill: fault-tolerant quantum computation](https://arxiv.org/abs/quant-ph/9712048); [Preskill course notes](https://www.preskill.caltech.edu/ph229/), chapter7 and topological computation.",
+    "video": "V5",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "CNOT spreads particular Pauli faults",
+        "task": "For CNOT with control q0 and target q1, compute CNOT(X⊗I)CNOT and CNOT(I⊗Z)CNOT. Identify which initial fault spreads.",
+        "hint": "Apply each conjugated operator to the four computational basis states.",
+        "answer": "Results X⊗X and Z⊗Z. An X-control fault and a Z-target fault each propagate onto both qubits; this motivates careful syndrome-circuit orientation."
+      },
+      {
+        "mode": "M",
+        "title": "A reused ancilla can spread faults",
+        "task": "An ancilla is the control for CNOTs onto data qubits q0 then q1. A single X ancilla fault occurs immediately before the first CNOT. Track its Pauli support through both gates. Explain the concern for a code correcting only one data error.",
+        "hint": "Use the conjugation rule and keep the ancilla factor.",
+        "answer": "Final support X_ancilla X_q0 X_q1. One fault creates two data errors; whether recoverable depends on the code and circuit, so naive reuse is not automatically fault tolerant."
+      },
+      {
+        "mode": "E",
+        "title": "Count a stipulated rotated patch",
+        "task": "Use d² data and d²-1 syndrome qubits per patch. Compute counts for d=3,5,7 and the total for20 independent d=7 patches. Explicitly name excluded overheads.",
+        "hint": "Sum the two qubit classes.",
+        "answer": "Totals17,49,97;20 patches1940. Routing, factories, spares, and control electronics are excluded, so1940 is not a full machine budget."
+      },
+      {
+        "mode": "E",
+        "title": "Solve a toy logical-error model",
+        "task": "Assume p_L=0.1(p/0.01)^((d+1)/2), p=0.001, d odd≥3. Find the smallest d giving p_L≤10^-8 per stipulated logical opportunity.",
+        "hint": "p_L=10^(-(d+3)/2).",
+        "answer": "d=13 gives10^-8; d=11 gives10^-7. The result is conditional on the specified toy scaling and time unit."
+      },
+      {
+        "mode": "P",
+        "title": "Resource table across noise levels",
+        "task": "Write a NumPy/Python table for p∈{0.0005,0.001,0.002} and odd d=3,...,31 using the preceding p_L formula. For each p choose smallest d with Gp_L≤0.01, G=10^6, and report2d²-1 qubits per patch. Treat exact boundary equality as passing; allow relative tolerance1e-12 for floating-point roundoff.",
+        "hint": "Use a union bound; the threshold on p_L is10^-8.",
+        "answer": "Minimum distances11,13,21 respectively, with241,337,881 qubits per patch. Report the assumptions and exact computed probabilities as well as rounded values."
+      },
+      {
+        "mode": "M",
+        "title": "Spatial versus temporal syndrome evidence",
+        "task": "In a toy repeated check, a lasting data fault flips the ideal check sign from round3 onward, whereas a single readout fault flips only the reported sign at round3. List rounds1–6 in both cases starting from+1, and explain why repeated rounds help.",
+        "hint": "Distinguish an enduring hidden state change from one bad record.",
+        "answer": "Data fault:++----; readout fault:++-+++. Repetition reveals temporal structure; realistic multiple faults still require a decoder and noise model."
+      },
+      {
+        "mode": "M",
+        "title": "Fault-tolerance retrieval checkpoint",
+        "task": "Without notes, explain why a code distance alone cannot determine computational success. Include one fault-propagation example, one timing unit, and one non-code resource.",
+        "hint": "A logical circuit contains faulty operations over time.",
+        "answer": "CNOT can spread control-X into XX; error per cycle differs from error per gate; factories/routing/feed-forward add resources. Distance must be paired with circuitry, noise, decoder, schedule, and algorithm length."
+      },
+      {
+        "mode": "E",
+        "title": "Union bound versus independence",
+        "task": "A computation hasG=10^5 fault opportunities, each with probabilityp_L=10^-7. Compute the union bound and, assuming independence separately, the exact probability of at least one failure.",
+        "hint": "Union bound isGp_L; independent survival is(1-p_L)^G.",
+        "answer": "Bound0.01; independent failure≈0.00995017. The bound does not require independence, while the product formula does."
+      },
+      {
+        "mode": "E",
+        "title": "Cycle-time accounting",
+        "task": "A stipulated schedule uses2×10^6 sequential logical layers, each lasting d syndrome cycles with d=13. Each cycle lasts1 microsecond. Compute runtime, then explain why T count alone would not determine it.",
+        "hint": "Multiply layers, cycles per layer, and seconds per cycle.",
+        "answer": "Runtime26 seconds. This ignores preparation, communication, and other bottlenecks; count does not specify how gates can run in parallel or how long layers last."
+      },
+      {
+        "mode": "E",
+        "title": "A factory-throughput bottleneck",
+        "task": "A circuit needs10^6 magic states over an otherwise100-second computation. Each factory supplies100 states/second and occupies5000 physical qubits. Find the minimum factories to avoid a throughput shortfall and their qubit total.",
+        "hint": "Compare total demand rate with per-factory rate.",
+        "answer": "Demand10000/s;100 factories;500000 factory qubits. Assumes steady supply, perfect buffering/routing, and no startup cost; factories can dominate storage qubits."
+      },
+      {
+        "mode": "P",
+        "title": "Independent-fault simulation versus exact risk",
+        "task": "Use rng=default_rng(323) for10000 trials of G=1000 independent opportunities at p_L=10^-4, drawing failure counts with rng.binomial(G,p_L,size=10000). Report fraction with≥1 and its Monte Carlo SE. Compare with1-(1-p_L)^G and Gp_L.",
+        "hint": "Simulate counts, not a huge trial-by-opportunity array.",
+        "answer": "Exact risk≈0.0951671; union bound0.1; Monte Carlo SE near0.00293. Simulation should fluctuate around the exact risk, and cannot validate the independent-fault assumption itself."
+      },
+      {
+        "mode": "E",
+        "title": "Distillation under a stipulated map",
+        "task": "In an idealized15-to-1 protocol, take output error35p³ and ignore all circuit faults and rejection. Starting fromp=0.01, compute one and two levels' errors and raw-state consumption per final output.",
+        "hint": "Apply the same cubic map twice and multiply15-input costs.",
+        "answer": "Level1=3.5×10^-5; level2=1.500625×10^-12;225 raw states. These are toy conditional values; omitted faults and acceptance costs can dominate reality."
+      },
+      {
+        "mode": "M",
+        "title": "Audit a threshold claim",
+        "task": "A proposal says “p is below threshold, therefore an arbitrary computation is reliable with fixed d=3.” Explain the missing scaling argument and formulate a corrected statement.",
+        "hint": "A nonzero logical failure rate accumulates with computation length.",
+        "answer": "Below-threshold operation may allow suppression by increasing distance under a specified fault-tolerant model. Fixed d generally leaves nonzero p_L; larger computations require a resource/error budget and possibly growing d. Threshold alone is not a fixed-resource guarantee."
+      },
+      {
+        "mode": "M",
+        "title": "Resource-estimate synthesis checkpoint",
+        "task": "Without notes, outline a report estimating resources for a specified quantum algorithm. Include input size, error target, logical circuit, noise model, distance, timing, and non-Clifford supply, and identify two uncertain assumptions to vary.",
+        "hint": "Connect algorithm demands to architecture costs rather than listing qubits alone.",
+        "answer": "A valid report supplies all seven items, reconciles error units and total opportunities, and varies e.g.physical error/cycle time/factory throughput. It separates model-based estimates from measured hardware performance and includes a classical baseline."
+      }
+    ]
+  },
+  {
+    "title": "Variational algorithms: VQE and QAOA",
+    "lesson": "Variational quantum algorithms use parameterized quantum circuits together with a classical optimizer. For a Hermitian Hamiltonian H, the variational principle gives <psi(theta)|H|psi(theta)>≥E0, its smallest eigenvalue, for every normalized trial state. This inequality concerns the exact expectation. A noisy finite-shot estimate can fall below E0 by sampling fluctuation, and model mismatch can change which Hamiltonian is actually measured. A low reported number is not by itself a proof of a good ground-state preparation.\n\nFor VQE, choose an ansatz, decompose H into measurable terms, estimate their expectations, and minimize an objective with a declared optimization procedure. Ansatz expressiveness, optimization difficulty, measurement costs, and noise all matter. More parameters need not make optimization easier. A barren plateau refers to an unfavorable gradient-variance scaling in particular settings; it is not a theorem that every variational circuit is untrainable. Likewise a successful small example does not establish a general computational advantage.\n\nWorked example: H=Z+0.5X and |psi(theta)>=Ry(theta)|0>=cos(theta/2)|0>+sin(theta/2)|1>. The energy is cos(theta)+0.5sin(theta). Its minimum is -sqrt(1.25), achieved when the Bloch vector points opposite(0.5,0,1). One minimizing theta in[0,2pi) is pi+arctan(0.5). For a gate exp(-i theta P/2) with P²=I appearing once in the circuit, its exact expectation derivative equals [E(theta+pi/2)-E(theta-pi/2)]/2. This parameter-shift rule has assumptions; shared parameters appearing in several gates require summing their gatewise derivatives.\n\nIf H=sum_j c_j P_j and each Pauli term is estimated independently with N_j shots, the energy estimator variance is sum_j c_j²(1-<P_j>²)/N_j. Grouping commuting measurements can change covariances and shot allocation. Reporting only the number of optimizer iterations hides these measurement costs. Resource comparisons should include all objective and gradient evaluations, shots, calibration, classical optimization, and failed restarts.\n\nQAOA alternates an objective-dependent phase operation and a mixing operation. We use |psi(beta,gamma)>=exp(-i beta B)exp(-i gamma C)|+>^n with B=sum_j X_j and maximize <C> for a MaxCut cost C. For a single edge C=(I-Z0Z1)/2, the optimum classical cut value is1. Sign, order, and maximize/minimize conventions must be explicit; changing them changes formulas and reported parameters.\n\nStart with exact statevectors to test the mathematics, then introduce finite shots and finally a declared noise model. Preserve an exact small-instance baseline, which is often cheaper than a quantum demonstration. Separate ansatz error from optimization error, sampling error, and hardware noise. In the following exercises NumPy diagonalization is a reference calculation, not part of a scalable quantum algorithm. An honest result can be a failure mode with a reproducible explanation. Always state whether the objective is minimized or maximized before comparing parameter values across implementations or references.",
+    "reading": "[IBM: Variational Quantum Eigensolver](https://quantum.cloud.ibm.com/learning/en/courses/quantum-diagonalization-algorithms/vqe); [Tilly et al., VQE methods and best practices](https://arxiv.org/abs/2111.05176). Optional video: [Qiskit VQE demonstration](https://www.youtube.com/watch?v=uOvITnNq9nk).",
+    "video": "V4",
+    "exercises": [
+      {
+        "mode": "M",
+        "title": "Prove the variational bound",
+        "task": "Let H have orthonormal eigenvectors |j> with ordered eigenvalues E0≤E1≤... and |psi>=sum_j a_j|j> normalized. Derive <H>≥E0 and state when equality holds.",
+        "hint": "Use probabilities |a_j|² summing to one.",
+        "answer": "<H>=sum|a_j|²Ej≥E0. Equality means support only in the ground eigenspace; degeneracy allows multiple distinct ground states."
+      },
+      {
+        "mode": "E",
+        "title": "Derive a one-qubit VQE landscape",
+        "task": "For H=Z+0.5X and |psi(theta)>=cos(theta/2)|0>+sin(theta/2)|1>, derive E(theta), its minimum, and one minimizing theta in[0,2pi).",
+        "hint": "<Z>=cos(theta),<X>=sin(theta); combine the sinusoid.",
+        "answer": "E=cos(theta)+0.5sin(theta); minimum-sqrt(1.25)≈-1.118034 at theta=pi+arctan(0.5)≈3.605240."
+      },
+      {
+        "mode": "P",
+        "title": "Optimize and cross-check a small VQE",
+        "task": "Evaluate that E(theta) on10001 evenly spaced points in[0,2pi), endpoint=False. Report the minimizing grid angle and energy. Compare with np.linalg.eigvalsh(H) and the analytic minimum; assert grid energy is not below ground energy by more than1e-10.",
+        "hint": "Grid resolution limits optimizer accuracy but not the exact spectral bound.",
+        "answer": "Ground energy-sqrt(1.25). The grid result lies above it within about6×10^-8; report actual angle/error. Successful optimization of2×2 H is not evidence of quantum speedup."
+      },
+      {
+        "mode": "E",
+        "title": "Parameter-shift derivative",
+        "task": "For E(theta)=cos(theta)+0.5sin(theta), evaluate E'(0) analytically and from [E(pi/2)-E(-pi/2)]/2. State the single-gate assumption behind the rule.",
+        "hint": "E(pi/2)=0.5 and E(-pi/2)=-0.5.",
+        "answer": "Both give0.5. The rule applies to one occurrence of exp(-i theta P/2), P²=I; multiple tied occurrences need separate contributions."
+      },
+      {
+        "mode": "E",
+        "title": "Shot budget for an energy",
+        "task": "At a state with <Z>=0.6,<X>=0.8, estimate H=Z+0.5X with1000 independent shots per term. Compute variance and SE of the energy estimate.",
+        "hint": "Add variances of the independently measured weighted terms.",
+        "answer": "Variance=(1-0.36)/1000+0.25(1-0.64)/1000=0.00073; SE≈0.0270185. Exact energy1.0; this is sampling uncertainty only."
+      },
+      {
+        "mode": "M",
+        "title": "Expressiveness can block the optimum",
+        "task": "Restrict an ansatz to real qubit vectors cos(theta/2)|0>+sin(theta/2)|1>. For H=Y, find every ansatz energy and the true ground energy. Explain why optimizer improvements cannot close the gap.",
+        "hint": "Y expectation of a real vector vanishes.",
+        "answer": "Every ansatz energy0; spectrum ofY is±1 so ground energy-1. The ansatz cannot represent the required relative imaginary phase; the error is representational, not an optimizer failure."
+      },
+      {
+        "mode": "M",
+        "title": "Variational retrieval checkpoint",
+        "task": "Without notes, state the variational inequality, derive the one-gate parameter-shift expression, and explain why a finite-shot estimate below the exact ground energy need not violate physics.",
+        "hint": "Separate exact expectation from a random estimator.",
+        "answer": "Exact normalized-state energy≥E0; the sinusoidal dependence for generator±1/2 gives the shift difference/2; random measurement estimates can fluctuate below the bound. Bias and uncertainty must be examined before interpreting such a result."
+      },
+      {
+        "mode": "P",
+        "title": "A one-edge QAOA simulator",
+        "task": "In order00,01,10,11, set C=(I-ZZ)/2 and B=XI+IX. Build matrix exponentials via np.linalg.eigh for Hermitian matrices. Evaluate exp(-i beta B)exp(-i gamma C)|++> on beta∈{0,pi/8}, gamma∈{0,pi/2}. Report<C> and basis probabilities.",
+        "hint": "Apply the cost operation first; the target is to maximize C.",
+        "answer": "At beta=gamma=0 probabilities all1/4,<C>=1/2. With beta=pi/8,gamma=pi/2, probabilities(0,1/2,1/2,0),<C>=1. If either angle is0 at the listed combinations,<C>=1/2. Verify norm and compare against classical best cut1."
+      },
+      {
+        "mode": "E",
+        "title": "QAOA objective sign audit",
+        "task": "For a single-edge MaxCut cost C=(I-ZZ)/2, list all computational-basis costs and ground/highest eigenvalues. If software minimizes the energy, specify which Hamiltonian yields maximum cut.",
+        "hint": "A cut occurs when the two bits differ.",
+        "answer": "Costs00:0,01:1,10:1,11:0; eigenvalue range[0,1]. Minimize H=-C to seek maximum cut; minimizing C instead seeks an uncut edge."
+      },
+      {
+        "mode": "E",
+        "title": "Independent shot allocation",
+        "task": "Estimate c1P1+c2P2 with c1=1,c2=1/2, both single-shot variances1, and totalN=3000 independent shots. Minimize variance1/N1+1/(4N2) subject toN1+N2=3000.",
+        "hint": "Set derivative or use N_j proportional to |c_j|sqrt(var_j).",
+        "answer": "N1=2000,N2=1000; variance0.00075. Equal allocation1500 each gives0.000833333, so optimizing shot allocation helps under the stated assumptions."
+      },
+      {
+        "mode": "M",
+        "title": "Diagnose four VQE error sources",
+        "task": "A report uses a restricted ansatz, stops optimization after ten iterations, measures finite shots, and applies a noisy circuit. Define ansatz, optimization, sampling, and hardware/model errors and give a distinct small-system check for each.",
+        "hint": "Use nested baselines instead of assigning every discrepancy to noise.",
+        "answer": "Compare ansatz best energy to exact diagonalization; compare optimizer result to a well-resolved ansatz search; compare samples to exact same-state expectation; compare noisy versus ideal evolution at fixed parameters. These controlled comparisons address different gaps."
+      },
+      {
+        "mode": "E",
+        "title": "Count an optimization's measurement cost",
+        "task": "An optimization uses200 objective calls, each measuring12 Pauli terms separately with1000 shots per term. Then it uses50 gradient calls for8 parameters, each requiring two objective evaluations per parameter. Compute total state preparations, excluding final validation.",
+        "hint": "Gradient work is50×8×2 objective-equivalent evaluations.",
+        "answer": "1000 objective-equivalent evaluations total;12,000,000 state preparations. The200 initial objective calls alone would understate the measurement budget by a factor5."
+      },
+      {
+        "mode": "M",
+        "title": "Reusing an optimized noisy estimate",
+        "task": "You test100 parameter settings and report only the smallest finite-shot energy with its per-setting SE. Explain the selection problem and design an independent validation step.",
+        "hint": "Optimizing a noisy minimum selects favorable fluctuations.",
+        "answer": "The chosen estimate tends downward relative to its true energy; a per-setting interval ignores selection. Freeze selected parameters and use fresh independent measurement shots with a prespecified estimator/interval, reporting search and validation costs separately."
+      },
+      {
+        "mode": "M",
+        "title": "Variational synthesis checkpoint",
+        "task": "Without notes, compare exact diagonalization, VQE, and one-layer QAOA on a two-qubit problem. State their outputs, objectives, principal costs, and what evidence would be required for an advantage claim.",
+        "hint": "A successful circuit is not a complexity comparison.",
+        "answer": "Diagonalization returns full small spectrum/classical eigenvectors; VQE seeks a low-energy trial state and estimate; QAOA seeks a high-cost sample distribution under its convention. Include classical baseline, preparation/optimization/shots/noise and scaling. A2-qubit success proves implementation only."
+      }
+    ]
+  },
+  {
+    "title": "Quantum information, cryptography, and complexity limits",
+    "lesson": "Quantum information theory asks what can be stored, communicated, distinguished, and protected using quantum systems. For a state with eigenvalues lambda_j, its von Neumann entropy is S(rho)=-sum_j lambda_j log2(lambda_j), with0log2(0)=0. A pure state has entropy zero and I/d has entropy log2(d). This is a property of the density operator, not of one selected ensemble decomposition. A Bell pair is globally pure but each subsystem has entropy one. Its conditional entropy S(AB)-S(B) is-1, illustrating that quantum conditional entropy can differ from classical intuition.\n\nNonorthogonal pure states cannot be perfectly discriminated in a single measurement and cannot be cloned by one universal unitary. If a putative cloner maps |psi>|0> to |psi>|psi> and likewise for |phi>, inner-product preservation requires c=c² where c=<psi|phi>. This fails for distinct nonorthogonal states after fixing phases. These restrictions do not mean quantum information can never be copied: known orthogonal classical labels can be copied, and an encoding into an entangled codeword is a different operation.\n\nEntanglement does not permit faster-than-light signaling. A trace-preserving local channel on Bob's subsystem leaves Alice's reduced state unchanged when Bob's outcomes are unreported. Conditional states can change when a specific measurement result is known; obtaining that result requires a communication channel. Teleportation therefore consumes both entanglement and classical communication. Do not confuse correlations revealed by comparing records with controllable local message transmission.\n\nBB84 key distribution uses states from two incompatible bases. In the ideal intercept-resend example, Eve guesses the preparation basis uniformly, measures, and resends. Among Alice and Bob's matching-basis positions, Eve chose the wrong basis half the time and then induces an error half the time, producing a25% sifted-key error rate. That simple calculation is not a full security proof. Real security requires an authenticated classical channel, parameter estimation, error correction, privacy amplification, device assumptions, and finite-size accounting. Quantum key distribution is also different from post-quantum classical cryptography.\n\nThe Holevo bound limits accessible classical information from an ensemble by chi=S(sum p_j rho_j)-sum p_j S(rho_j), without assuming prior entanglement assistance. A single qubit drawn from pure states has chi≤1 bit, even though its state vector contains continuous parameters. Dense coding uses a pre-shared entangled pair, so it does not contradict that unassisted statement.\n\nComputational complexity separates input size, error tolerance, access model, and output requirements. BQP concerns decision problems solvable with bounded error by uniform polynomial-size quantum circuits. Classical polynomial-time computation is contained in BQP, but whether quantum computers efficiently solve all NP problems is not known. Grover's advantage is quadratic in the black-box query model, while factoring has a special algebraic structure. Simulating a small circuit classically does not settle asymptotic complexity. Assess claims by spelling out what is given, what is returned, how reliably, and at what total cost.",
+    "reading": "[IBM: Quantum Key Distribution](https://quantum.cloud.ibm.com/learning/en/modules/computer-science/quantum-key-distribution); [Preskill notes](https://www.preskill.caltech.edu/ph229/), information theory; [de Wolf, quantum computing lecture notes](https://arxiv.org/abs/1907.09415).",
+    "video": "V4",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Entropy of three states",
+        "task": "Compute S(rho) in bits for |+><+|, I/2, and diag(3/4,1/4). Use0log2(0)=0.",
+        "hint": "Entropy depends on eigenvalues, not matrix entries in an arbitrary basis.",
+        "answer": "Values0,1,and -(3/4)log2(3/4)-(1/4)log2(1/4)≈0.811278 bits."
+      },
+      {
+        "mode": "E",
+        "title": "Bell conditional entropy",
+        "task": "For |Phi+>=(|00>+|11>)/sqrt(2), compute S(AB),S(A),S(B), and S(A|B)=S(AB)-S(B). Contrast the classical mixture of00 and11.",
+        "hint": "Bell is globally pure; both local reductions are I/2.",
+        "answer": "Bell:0,1,1,-1. Classical mixture: joint entropy1, each local1, conditional0. Negative quantum conditional entropy is not a negative ordinary probability entropy."
+      },
+      {
+        "mode": "M",
+        "title": "No cloning for a specified pair",
+        "task": "Suppose a unitary clones both |0> and |+> using the same blank ancilla. Compare the inner products of the two inputs and proposed outputs to derive a contradiction.",
+        "hint": "Unitaries preserve inner products; tensor-product overlaps multiply.",
+        "answer": "Input overlap1/sqrt(2), proposed output overlap1/2, contradiction. Orthogonal basis states have overlap0 and avoid this contradiction, so classical-label copying is possible."
+      },
+      {
+        "mode": "E",
+        "title": "BB84 intercept-resend error",
+        "task": "In ideal BB84, Alice,Bob,Eve independently choose Z or X with equal probability; Eve intercepts every signal, measures and resends in her basis. Condition on Alice and Bob matching. Compute sifted-bit error and the probability that a transmitted bit both survives sifting and is wrong.",
+        "hint": "Eve's wrong-basis choice has probability1/2, then Bob errs with probability1/2.",
+        "answer": "Sifted error1/4. Matching probability1/2, so surviving-and-wrong probability1/8. This describes this attack only, not a general security theorem."
+      },
+      {
+        "mode": "P",
+        "title": "Simulate the intercept-resend model",
+        "task": "With rng=default_rng(351), simulate100000 Alice bits/bases and independent Bob/Eve bases. Eve's bit equals Alice's when bases match, else a fair random bit; Bob's equals Eve's when their bases match, else a fresh fair bit. Generate length100000 arrays in order: Alice bits, Alice bases, Bob bases, Eve bases, Eve fair bits, Bob fair bits, using rng.integers(0,2,size=100000) each time. Report sifted fraction, sifted error, and SE sqrt(q(1-q)/n_sift).",
+        "hint": "Generate fresh fair bits for wrong-basis measurements; do not reuse Alice's bit there.",
+        "answer": "Expected sifted fraction1/2 and conditional error1/4, empirical SE near0.00194. Submit seed, draw order, and counts; fluctuations are expected. This classical sampling model represents only the stipulated attack and ideal devices."
+      },
+      {
+        "mode": "M",
+        "title": "Authentication is indispensable",
+        "task": "Alice and Bob run an ideal quantum key protocol but accept unauthenticated classical messages. Describe a man-in-the-middle strategy at the protocol level and state what resource closes this gap.",
+        "hint": "An adversary can impersonate each party separately.",
+        "answer": "Eve establishes separate sessions/keys with Alice and Bob while relaying or replacing messages, so neither knows its partner. An authenticated classical channel is required, using an appropriate initial trust resource; quantum signals alone do not authenticate identities."
+      },
+      {
+        "mode": "M",
+        "title": "Information retrieval checkpoint",
+        "task": "Without notes, define von Neumann entropy, give the no-cloning overlap argument, and distinguish BB84's toy25% attack error from a security proof.",
+        "hint": "A security statement quantifies over a declared adversary and devices.",
+        "answer": "Entropy uses eigenvalues with0log0=0; cloning would square preserved overlaps;25% applies to full intercept-resend with random bases, whereas security must include general allowed attacks, authentication, finite samples, and postprocessing."
+      },
+      {
+        "mode": "P",
+        "title": "Entropy routine with boundary cases",
+        "task": "Implement entropy(rho) using eigvalsh after verifying Hermiticity, trace1, and eigenvalues≥-1e-10. Clip only tiny negative roundoff to zero. Test a Bell projector, its partial trace, and diag(0.75,0.25).",
+        "hint": "Use only strictly positive eigenvalues inside log2.",
+        "answer": "Entropies0,1,0.811278124459... respectively within1e-10. Reject a matrix with eigenvalue-0.1 instead of treating its absolute values as probabilities."
+      },
+      {
+        "mode": "M",
+        "title": "Prove local no-signaling with Kraus operators",
+        "task": "Bob applies a trace-preserving channel with operators K_j to rho_AB. Show Alice's expectation of every local observable A is unchanged when Bob's branch label is unavailable.",
+        "hint": "Move factors cyclically inside the trace and use sum K†K=I.",
+        "answer": "Sum_j Tr[(A⊗I)(I⊗K_j)rho(I⊗K_j†)]=Tr[(A⊗sum K_j†K_j)rho]=Tr[(A⊗I)rho]. Hence Alice's reduced state and all local statistics are unchanged."
+      },
+      {
+        "mode": "E",
+        "title": "A four-letter qubit alphabet",
+        "task": "Alice sends one of |0>,|1>,|+>,|-> with equal prior probability and no preshared entanglement. Compute the ensemble average and Holevo quantity chi. Compare chi with the2-bit label entropy.",
+        "hint": "Each letter is pure and their average is I/2.",
+        "answer": "Average I/2; chi=1-0=1 bit, below label entropy2. One qubit does not make all four nonorthogonal labels perfectly readable."
+      },
+      {
+        "mode": "M",
+        "title": "Dense coding and the information bound",
+        "task": "Explain why two classical bits sent by dense coding do not contradict the preceding single-qubit unassisted Holevo bound. Account for the resources and the receiver's final measured system.",
+        "hint": "The receiver already owns half of an entangled pair.",
+        "answer": "Dense coding consumes pre-shared entanglement plus transmission of one qubit; the receiver jointly measures a four-dimensional two-qubit system with four orthogonal Bell states. The unassisted one-system resource model has changed."
+      },
+      {
+        "mode": "E",
+        "title": "Black-box search scaling",
+        "task": "A unique item lies amongN=2^40 possibilities accessed by a membership oracle. Compare the order of classical randomized search queries with Grover queries; express each as a power of2, ignoring constants. Explain why this is not an exponential-in-N speedup.",
+        "hint": "Grover scales as sqrt(N).",
+        "answer": "Classical order2^40, quantum order2^20. This is quadratic inN; in the40-bit address length both are exponential, with different exponents. Oracle construction and verification still cost resources."
+      },
+      {
+        "mode": "M",
+        "title": "Complexity claim audit",
+        "task": "Evaluate “Shor factors efficiently, therefore BQP contains every NP-complete problem.” State what is known from the premise, which implication is unsupported, and one reason factoring is not a generic unstructured-search problem.",
+        "hint": "A specialized algebraic algorithm is not a reduction from all NP problems.",
+        "answer": "Shor places integer factoring's relevant computational task within efficient quantum computation, but gives no proof that NP⊆BQP. Factoring exploits periodic modular arithmetic; it is not known NP-complete, and no general NP-complete quantum polynomial algorithm follows."
+      },
+      {
+        "mode": "M",
+        "title": "Cryptography and complexity synthesis checkpoint",
+        "task": "Without notes, distinguish quantum key distribution, post-quantum classical encryption, and Shor's algorithm. For each name its task and one assumption/resource; explain why a small simulator demonstration validates none of their full deployment claims.",
+        "hint": "Separate communication security, classical cryptosystems, and quantum computation.",
+        "answer": "QKD distributes keys with quantum signals/authenticated classical communication; post-quantum schemes run classically with conjectured resistance to quantum attacks; Shor computes arithmetic structure using a sufficiently capable quantum computer. Device/security assumptions, implementation faults, and scalable resource requirements exceed a toy demonstration."
+      }
+    ]
+  },
+  {
+    "title": "Modern algorithmic ideas and critical synthesis",
+    "lesson": "Many modern quantum algorithms organize their work around block encodings. An (alpha,a,0) block encoding of a matrix A is a unitary U on a ancillas plus the system satisfying (<0^a| tensor I) U (|0^a> tensor I)=A/alpha. Therefore alpha must be at least the operator norm of A. The zero denotes exact encoding; approximate encodings add an error tolerance that must be propagated. Applying U to |0^a>|psi> and postselecting ancillas0 produces the unnormalized system vector A|psi>/alpha, with success probability its squared norm. The normalization and success cost are essential parts of the algorithm.\n\nA scalar x in[-1,1] has a simple unitary encoding [[x,sqrt(1-x²)],[sqrt(1-x²),-x]]. For a Hermitian contraction A, the block matrix [[A,sqrt(I-A²)],[sqrt(I-A²),-A]] similarly supplies a concrete small example. Computing that square root densely is acceptable for an exercise, but it does not establish an efficient large-input block-encoding construction. In applications the input-access model determines how costly U is.\n\nQuantum singular value transformation uses alternating block-encoding-related operations and phase rotations to implement suitable bounded polynomial transformations of singular values. Degree, parity, boundedness, approximation error, and the precise synthesis theorem all matter. This module checks necessary polynomial constraints and small encoded examples; it does not claim that every bounded real function or arbitrary list of phases gives a valid transformation. For non-Hermitian matrices, singular-value transformation should not be casually identified with ordinary matrix powers or an eigenvalue function. The left/right singular vectors determine the transformed operator.\n\nInverse-like transformations illustrate both promise and limitations. A matrix with singular values in[1/kappa,1] has condition number at most kappa. The reciprocal grows near zero, so an implemented polynomial must be rescaled and only approximate the inverse on a specified interval. Preparing a state proportional to A^-1|b> is different from printing every coordinate of the solution. Input preparation, condition number, precision, postselection/amplification, and measurement can dominate total cost. An exponentially large vector has exponentially many coordinates to output explicitly.\n\nA linear combination of unitaries offers another block-encoding route. If A=sum_j a_j U_j with nonnegative a_j and alpha=sum a_j, prepare an ancilla superposition with amplitudes sqrt(a_j/alpha), select U_j conditionally, and unprepare. The projected block is A/alpha. Signed or complex coefficients require their phases to be handled explicitly. This construction converts access to component unitaries into access to a matrix block; it does not make state preparation or selection free.\n\nThe course concludes by connecting ideal algorithms, noise channels, finite measurements, and honest resource comparisons. For three-qubit Grover search with one marked state, success after r iterations is sin²((2r+1)theta), sin(theta)=1/sqrt(8). More iterations can overshoot. Local noise may change the best iteration count, and finite shots add uncertainty around the exact noisy probability. The capstone asks you to document these separate effects with reproducible code and a preregistered comparison, while rejecting a speedup claim based solely on a tiny classically simulated example.",
+    "reading": "[Gilyén et al.: Quantum singular value transformation](https://arxiv.org/abs/1806.01838), definitions and polynomial constraints; [Lin: Quantum Algorithms for Scientific Computation](https://arxiv.org/abs/2201.08309), block encoding and linear systems; [Simons Institute QSVT lecture](https://simons.berkeley.edu/talks/quantum-singular-value-transformation-its-algorithmic-applications), also [on YouTube](https://www.youtube.com/watch?v=4DGNgayZPj8).",
+    "video": "V5",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "A scalar block encoding",
+        "task": "For x=3/5 form U=[[x,sqrt(1-x²)],[sqrt(1-x²),-x]]. Verify U†U=I and compute ancilla-zero success when input is|0>.",
+        "hint": "x²+(1-x²)=1 and cross terms cancel.",
+        "answer": "U=[[0.6,0.8],[0.8,-0.6]], unitary and Hermitian. Top-left block encodes scalar0.6 with alpha1; success probability0.36."
+      },
+      {
+        "mode": "M",
+        "title": "Why a block needs normalization",
+        "task": "Prove the top-left projected block of a unitary has operator norm≤1. For A=diag(2,-1), deduce the minimum possible alpha in an exact block encoding.",
+        "hint": "Projection cannot increase vector norm and a unitary preserves it.",
+        "answer": "For any psi, norm(PU(|0>⊗psi))≤norm(psi), so norm(A/alpha)≤1. norm(A)=2, hence alpha≥2; alpha=1 is impossible."
+      },
+      {
+        "mode": "P",
+        "title": "Build a Hermitian matrix block encoding",
+        "task": "Let A=diag(0.3,-0.8), B=diag(sqrt(1-0.3²),sqrt(1-0.8²)), and U=[[A,B],[B,-A]]. Build U in NumPy, assert unitarity, and apply it to|0>⊗|+>. Report postselection probability and normalized system state.",
+        "hint": "Ancilla is the most significant qubit; retain first two amplitudes.",
+        "answer": "Probability(0.09+0.64)/2=0.365. Conditional state(0.3|0>-0.8|1>)/sqrt(0.73). Verify the projected vector equals A|+> and fidelity with the stated state1."
+      },
+      {
+        "mode": "E",
+        "title": "Polynomial constraints before synthesis",
+        "task": "On x∈[-1,1], classify p1(x)=x³, p2(x)=2x, and p3(x)=x² by parity and whether |p(x)|≤1. Explain why these checks alone are not a complete QSVT phase-synthesis proof.",
+        "hint": "Evaluate endpoints and use even/odd definitions.",
+        "answer": "x³ is odd/bounded;2x is odd but unbounded by1; x² is even/bounded. Full realizability and phase construction also depend on degree/parity conventions and theorem-specific completion conditions."
+      },
+      {
+        "mode": "E",
+        "title": "Singular values are not signed eigenvalues",
+        "task": "For Hermitian A=diag(0.5,-0.25), compare ordinary A² with the even singular-value map V diag(sigma²)V† using right singular vectors. Then explain what information a singular-value list alone loses.",
+        "hint": "Squaring removes signs in this Hermitian example, but the SVD vectors matter generally.",
+        "answer": "Both are diag(0.25,0.0625) here. Singular values alone lose eigenvalue signs and singular-vector orientation; general non-Hermitian A² need not equal a singular-value transform."
+      },
+      {
+        "mode": "M",
+        "title": "A non-Hermitian counterexample",
+        "task": "Let A=[[0,1],[0,0]]. Compute A², A†A, and its singular values. Explain why replacing “singular-value transformation” with “matrix squaring” would be wrong.",
+        "hint": "A is nilpotent but has a nonzero singular value.",
+        "answer": "A²=0; A†A=diag(0,1); singular values1,0. A degree-two even right-singular-space transformation gives A†A, not A². The side and parity conventions are part of the definition."
+      },
+      {
+        "mode": "M",
+        "title": "Modern-algorithm retrieval checkpoint",
+        "task": "Without notes, define an exact block encoding including alpha and ancilla projection. Derive postselection probability for input psi and list three costs hidden by counting only uses of U.",
+        "hint": "Work with the unnormalized projected vector.",
+        "answer": "Projected block A/alpha; success norm(Apsi)²/alpha². Hidden costs include building U/state preparation, precision-dependent gates, amplification, and output measurement. At least three are required."
+      },
+      {
+        "mode": "E",
+        "title": "Linear-system state versus vector output",
+        "task": "A=diag(1,1/4), |b>=|+>. Compute condition number, normalized state proportional to A^-1|b>, and its basis probabilities. State what measuring this state does not immediately reveal.",
+        "hint": "The unnormalized vector is(1,4)/sqrt(2).",
+        "answer": "kappa=4; |x>=(|0>+4|1>)/sqrt(17); probabilities1/17,16/17. One sample does not print both signed/complex amplitudes or the original vector's norm."
+      },
+      {
+        "mode": "E",
+        "title": "Rescaling an inverse",
+        "task": "For eigenvalues x∈[1/4,1], define f(x)=c/x. Find largest positive c such that |f(x)|≤1 throughout this interval, and explain why the same formula cannot be bounded near x=0.",
+        "hint": "The largest reciprocal is4.",
+        "answer": "c=1/4. As x approaches0, c/x diverges for fixed c>0; a promised spectral gap and approximation domain are necessary. This interval bound does not itself synthesize a global polynomial."
+      },
+      {
+        "mode": "E",
+        "title": "Linear combination block and success",
+        "task": "Set A=0.6I+0.4X, alpha=1. Describe PREP|0>=sqrt(0.6)|0>+sqrt(0.4)|1> and SELECT=|0><0|⊗I+|1><1|⊗X. Find the projected block of PREP†SELECT PREP and success on system|0>.",
+        "hint": "Ancilla path amplitudes multiply on preparation and unpreparation.",
+        "answer": "Projected block0.6I+0.4X=A; output on|0> is0.6|0>+0.4|1>, success0.36+0.16=0.52. Conditional state is that vector divided bysqrt(0.52)."
+      },
+      {
+        "mode": "P",
+        "title": "Audit ideal three-qubit Grover",
+        "task": "In order000,...,111 define |s>=ones(8)/sqrt(8), O=I-2|101><101|, D=2|s><s|-I. Compute (DO)^r|s> for r=0,1,2,3 and marked probabilities. Independently compare sin²((2r+1)asin(1/sqrt(8))).",
+        "hint": "Matrix products act right-to-left; index101 is decimal5.",
+        "answer": "Probabilities1/8,25/32,121/128,169/512 =0.125,0.78125,0.9453125,0.330078125. All states have norm1; the third iteration overshoots, so more queries need not help."
+      },
+      {
+        "mode": "M",
+        "title": "Audit an application advantage claim",
+        "task": "A proposed linear-system algorithm counts O(log N) register qubits and concludes exponentially less total work than classical solving. Identify at least four missing specifications, including input and output access.",
+        "hint": "Register size is not runtime or data-loading cost.",
+        "answer": "Need construction/access cost for A, preparation of b, condition number, precision, block-encoding normalization, query/gate counts, postselection, and desired output/readout cost. At least four including both access and output are required; log N qubits alone proves no advantage."
+      },
+      {
+        "mode": "E",
+        "title": "Finite-shot uncertainty before the capstone",
+        "task": "For exact success probability121/128 and4096 independent Bernoulli shots, compute expected successes and the standard deviation of the observed success fraction. Explain why an exact density-matrix probability has no shot noise.",
+        "hint": "Mean count=Np; fraction SD=sqrt(p(1-p)/N).",
+        "answer": "Expected count3872; fraction SD≈0.00355265. Exact matrix arithmetic has numerical error, not measurement sampling variation; shot noise appears only after sampling or real measurement."
+      },
+      {
+        "mode": "M",
+        "title": "Preregister the quantum capstone",
+        "task": "Before running exercise365, write a protocol for3-qubit Grover with mark101, O=I-2|101><101|, D=2|s><s|-I, r=0,1,2,3 and p=0,0.01,0.03,0.10. After every full DO iteration apply independently to each qubit E_p(rho)=(1-p)rho+(p/3)(XrhoX+YrhoY+ZrhoZ). Specify exact probabilities,4096-shot independent binomial estimates using seed365, metrics, resource accounting, and conclusions you will permit.",
+        "hint": "Fix bit order, iterate p in listed order then r, and distinguish statevector, density-matrix, and sampled results.",
+        "answer": "Protocol must include all stated grids, q0 most significant, noise after each iteration only, no noise at r=0, per-qubit tensor actions, one independent binomial draw per(p,r) with rng=default_rng(365), success/uncertainty and query counts r, and classical8-item baseline. Compare ideal/noisy/shot effects without claiming computational advantage for this classically simulated toy problem."
+      }
+    ]
+  }
+]

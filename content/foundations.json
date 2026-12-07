@@ -1,0 +1,956 @@
+[
+  {
+    "title": "Complex numbers and probability",
+    "lesson": "A quantum calculation uses complex numbers, but its final measurement probabilities are ordinary real numbers. This module separates those two kinds of object before introducing physical states. You need elementary algebra: collecting terms, fractions, and square roots. The imaginary unit i satisfies i²=−1. A complex number z=a+ib has real part a, imaginary part b, conjugate z*=a−ib, magnitude |z|=√(a²+b²), and squared magnitude |z|²=conj(z)·z. The squared magnitude is always nonnegative; z² need not be real or nonnegative. Python writes the imaginary unit as `1j`.\n\nThink of a complex number as an arrow in a plane. Addition adds horizontal and vertical components. Multiplication combines magnitude scaling and rotation. Euler's identity gives exp(iθ)=cos θ+i sin θ, with θ measured in radians. A number of magnitude one is a phase. For example, (1+i)/√2 has squared magnitude one and phase π/4. Multiplying it by i rotates its phase by π/2 without changing its magnitude. Angle labels are defined modulo 2π: adding a full turn changes no complex number. Zero has magnitude zero and no unique phase.\n\nA finite probability distribution is a list of real numbers pₖ≥0 with Σₖpₖ=1. The probability of a set of mutually exclusive outcomes is the sum of their probabilities. For an event A with positive probability, P(B given A)=P(A and B)/P(A). Independence means P(A and B)=P(A)P(B), not that the two events have equal probabilities. A random variable maps outcomes to numerical values; its expectation is Σₖpₖxₖ. This is a long-run average over repetitions, and need not be a possible single outcome.\n\nWorked example: a bit equals one with probability 0.3. Give outcome zero the score +1 and outcome one the score −1. The expected score is 0.7(+1)+0.3(−1)=0.4. One trial still yields +1 or −1, never 0.4. For N independent repetitions, the standard deviation of the empirical fraction of ones is √[0.3(0.7)/N]. A simulation estimates this distribution; it does not change the underlying probability.\n\nLater, amplitudes will be complex numbers whose squared magnitudes are probabilities. The order of operations will matter: adding amplitudes and then squaring is generally different from adding squared magnitudes. Here we study that algebra without yet assigning amplitudes to a physical experiment. A negative real amplitude is allowed; a negative probability is not. Keep those words distinct in your written answers.\n\nFor Python exercises, import NumPy as `np`, use complex arrays when needed, and use `np.isclose` or `np.allclose` for floating-point comparisons. In randomized exercises use the specified `np.random.default_rng` seed. Report both the predicted value and the observed statistic. Unless a task explicitly asks for a stochastic bound, do not treat a sample statistic as if it must equal its exact expectation.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), the complex-number and probability preliminaries. Revisit the lesson notes here for the worked arithmetic.",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Conjugation and squared magnitude",
+        "task": "For z=3−4i calculate z*, z², and |z|². Identify which quantity can be used as a nonnegative weight.",
+        "hint": "Expand z² using i²=−1; compute z*z separately.",
+        "answer": "z*=3+4i, z²=9−24i−16=−7−24i, |z|²=9+16=25. Only the squared magnitude is necessarily a nonnegative weight."
+      },
+      {
+        "mode": "E",
+        "title": "Divide two complex numbers",
+        "task": "Compute (1+2i)/(2−i) in the form a+ib. Check the result by multiplying by the original denominator.",
+        "hint": "Multiply numerator and denominator by 2+i.",
+        "answer": "Numerator (1+2i)(2+i)=5i; denominator 5, so the quotient is i. Indeed i(2−i)=1+2i."
+      },
+      {
+        "mode": "E",
+        "title": "Unit-circle arithmetic",
+        "task": "Write exp(iπ/3), exp(−iπ/3), and their product in a+ib form. State each magnitude.",
+        "hint": "Use cos(π/3)=1/2 and sin(π/3)=√3/2.",
+        "answer": "The first two are 1/2±i√3/2, their product is 1, and all three magnitudes are 1."
+      },
+      {
+        "mode": "E",
+        "title": "Amplitudes are not probabilities",
+        "task": "Let a=1/2 and b=−1/2. Compute |a+b|² and |a|²+|b|². Repeat with b=i/2. Explain which term causes any difference.",
+        "hint": "Expand |a+b|²=|a|²+|b|²+2 Re(conj(a)·b).",
+        "answer": "For b=−1/2 the results are 0 and 1/2, with cross term −1/2. For b=i/2 both are 1/2 because the cross term is zero."
+      },
+      {
+        "mode": "E",
+        "title": "Normalize classical weights",
+        "task": "Nonnegative weights for three mutually exclusive outcomes are [2,3,5]. Convert them to probabilities and compute the probability of outcome 0 or 2, using zero-based labels.",
+        "hint": "Divide by the total weight, then sum the requested probabilities.",
+        "answer": "Total weight 10 gives [0.2,0.3,0.5]. P(0 or 2)=0.2+0.5=0.7."
+      },
+      {
+        "mode": "P",
+        "title": "Complex arithmetic assertions",
+        "task": "In Python compute z=3−4j, its conjugate, z*z.conjugate(), and abs(z)**2. Assert with np.isclose that both squared-magnitude calculations equal 25. Also assert that abs(np.exp(1j*0.37)) is 1 to tolerance 1e−12. Submit code and computed values.",
+        "hint": "`np.conj`, `abs`, and `np.exp` accept complex inputs.",
+        "answer": "Conjugate 3+4j; z*z.conjugate()=25+0j and abs(z)**2=25. Use np.isclose(...,atol=1e−12,rtol=0); all three assertions pass."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: distinguish three quantities",
+        "task": "Without notes, define conjugate, magnitude, and probability. Then decide whether −0.2 can be a real part of an amplitude and whether it can be a probability. Give the magnitude of −i.",
+        "hint": "The definitions apply to different objects; signs alone do not reject complex amplitudes.",
+        "answer": "Conjugation negates the imaginary part; magnitude is √(a²+b²); a probability is a real number in [0,1]. −0.2 is a possible real part but not a probability. |−i|=1."
+      },
+      {
+        "mode": "E",
+        "title": "Conditional probability with a denominator",
+        "task": "A joint distribution for bits A,B has P(00)=0.1, P(01)=0.2, P(10)=0.3, P(11)=0.4, with A first. Compute P(A=1), P(B=1 given A=1), and decide whether A and B are independent.",
+        "hint": "Sum the relevant row and compare the joint event 11 with the product of marginals.",
+        "answer": "P(A=1)=0.7; P(B=1 given A=1)=4/7. P(B=1)=0.6, and 0.4≠0.7×0.6=0.42, so they are not independent."
+      },
+      {
+        "mode": "E",
+        "title": "Expected sign and variance",
+        "task": "A bit B is one with probability 1/4. Define S=(−1)^B. Calculate E[S], E[S²], and Var(S)=E[S²]−E[S]².",
+        "hint": "S is +1 for B=0 and −1 for B=1.",
+        "answer": "E[S]=3/4−1/4=1/2; E[S²]=1; variance=1−1/4=3/4."
+      },
+      {
+        "mode": "P",
+        "title": "Validate a probability list",
+        "task": "Write valid_probabilities(p) returning a bool for a nonempty one-dimensional list of finite real numbers that are all ≥0 and sum to 1 within absolute tolerance 1e−12. Do not repair invalid inputs. Test [0.2,0.8], [−0.1,1.1], [0.2,0.7], [], and [np.nan,1].",
+        "hint": "Convert to a float array, check dimension and finite entries, and use an explicit sum tolerance.",
+        "answer": "The five outputs are True, False, False, False, False. A suitable final check is np.isclose(p.sum(),1,atol=1e−12,rtol=0); negativity must be checked separately."
+      },
+      {
+        "mode": "E",
+        "title": "Sampling precision planning",
+        "task": "For independent Bernoulli(p) observations with p=1/4, the empirical fraction has standard deviation √[p(1−p)/N]. Calculate it for N=100 and N=1600. What factor in N quarters this standard deviation?",
+        "hint": "Standard deviation scales as N^(−1/2).",
+        "answer": "Values √3/40≈0.0433013 and √3/160≈0.0108253. Sixteen times as many repetitions quarters the standard deviation."
+      },
+      {
+        "mode": "P",
+        "title": "A seeded classical experiment",
+        "task": "With rng=np.random.default_rng(101), draw 10000 independent bits using rng.binomial(1,0.25,size=10000). Report their mean and compare it with exact probability 0.25 and theoretical standard deviation √(0.25×0.75/10000). Do not require the sample mean to equal 0.25. Verify every draw is 0 or 1.",
+        "hint": "Reproducibility fixes the pseudorandom experiment, not its equality to the mean.",
+        "answer": "The theoretical standard deviation is √3/400≈0.00433013. Valid code reports the realized mean, its signed deviation from 0.25, and a passing binary-value assertion. Agreement is interpreted relative to sampling variation rather than exact equality."
+      },
+      {
+        "mode": "M",
+        "title": "Zero-probability conditioning",
+        "task": "A distribution assigns P(A=1)=0. Explain why P(B=1 given A=1) is undefined by the elementary ratio formula, even when P(A=1,B=1)=0. Distinguish this from a conditional probability equal to zero.",
+        "hint": "The ratio would be 0/0.",
+        "answer": "No positive mass is available in the conditioning event, so the ratio does not specify a value. A zero conditional probability instead has numerator zero and a positive denominator."
+      },
+      {
+        "mode": "M",
+        "title": "Foundation arithmetic checkpoint",
+        "task": "Without notes compute |(1+i)/2|², normalize weights [1,3], and find E[(−1)^B] when P(B=1)=3/4. Explain in one sentence why amplitudes must be added before squaring when a problem specifies an amplitude sum.",
+        "hint": "Keep magnitude squared, weight normalization, and expectation as separate operations.",
+        "answer": "Squared magnitude 1/2; normalized weights [1/4,3/4]; expected sign −1/2. Squaring the sum retains its cross term, which a sum of squared magnitudes discards."
+      }
+    ]
+  },
+  {
+    "title": "Vectors, inner products, and projections",
+    "lesson": "Prerequisites are the complex-number and probability calculations in module 1. A vector in Cᵈ is an ordered list of d complex coordinates. We represent vectors as columns. The basis vector eⱼ has a one at position j and zeros elsewhere, starting at j=0. Every vector v has the unique expansion v=Σⱼvⱼeⱼ once a basis has been fixed. The same abstract vector can have different coordinate lists in different bases, so write the basis whenever it is not the standard one.\n\nThe inner product is ⟨u,v⟩=u†v=Σⱼuⱼ*vⱼ. A dagger means conjugate transpose: first transpose a column into a row, then conjugate its entries. The conjugation belongs on the first input in this course. The norm is ||v||=√⟨v,v⟩. Two vectors are orthogonal when their inner product is zero. A collection is orthonormal when each vector has norm one and every pair of different vectors is orthogonal. Normalization replaces a nonzero v by v/||v||; the zero vector cannot be normalized.\n\nWorked example: v=(1,i)ᵀ has squared norm 1+1=2, so u=(1,i)ᵀ/√2 is normalized. Let w=(1,−i)ᵀ/√2. Then u†w=[1+(−i)(−i)]/2=0: u and w are orthogonal even though neither has a zero coordinate. Forgetting the conjugation would incorrectly give uᵀu=0 and suggest a nonzero vector has zero norm. For complex NumPy arrays, `np.vdot(u,v)` implements this conjugating inner product, whereas `np.dot(u,v)` does not.\n\nIf u is normalized, the component of v along u is the vector u(u†v). Its scalar coordinate is u†v. The residual r=v−u(u†v) is orthogonal to u. In a complete orthonormal basis {uⱼ}, v=Σⱼuⱼ(uⱼ†v), and ||v||²=Σⱼ|uⱼ†v|². The coefficients therefore depend on basis, but their total squared magnitude does not. This identity will later guarantee that quantum measurement probabilities add to one.\n\nDo not confuse an inner product, which is a scalar, with an outer product uv†, which is a matrix. For a normalized u, the matrix uu† maps any v onto its component along u. We will study matrices systematically in the next module; for now use this formula to understand projections. A vector's norm says how long it is, while its coordinates describe how it is resolved along chosen axes.\n\nA reliable computation records dimensions before multiplying: a d-component column and its conjugate row produce a d×d outer product, but a row times a column produces one scalar. In mathematical exercises show enough intermediate conjugation to make your convention visible. In Python exercises use one-dimensional arrays for coordinates and `np.outer(u,np.conj(v))` for an outer product. Assertions should use absolute tolerance 1e−12 unless stated otherwise. The retrieval tasks deliberately mix probability arithmetic with vectors so that the notation does not replace the underlying reasoning.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), state vectors and normalization; use the notes here for inner products and projections. Optional deeper linear algebra: [MIT Quantum Information Science I](https://www.ocw.mit.edu/courses/8-370x-quantum-information-science-i-spring-2018/).",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Coordinate expansion",
+        "task": "In C³ let v=(2,i,−1)ᵀ. Write v as a linear combination of e₀,e₁,e₂ and compute ||v||².",
+        "hint": "The basis coefficients are the entries; squared norm uses squared magnitudes.",
+        "answer": "v=2e₀+ie₁−e₂. Squared norm=4+1+1=6."
+      },
+      {
+        "mode": "E",
+        "title": "Normalize a complex column",
+        "task": "Normalize v=(1,1+i)ᵀ. State the squared magnitude of each coordinate of the normalized vector.",
+        "hint": "||v||²=|1|²+|1+i|².",
+        "answer": "Norm √3; normalized vector (1,1+i)ᵀ/√3. Coordinate squared magnitudes are 1/3 and 2/3."
+      },
+      {
+        "mode": "E",
+        "title": "Conjugate the first input",
+        "task": "For u=(1,i)ᵀ/√2 and v=(i,1)ᵀ/√2 calculate u†v and v†u. Are the vectors orthogonal?",
+        "hint": "Conjugate i in the first vector of each product.",
+        "answer": "u†v=(i−i)/2=0 and v†u=(−i+i)/2=0, so they are orthogonal."
+      },
+      {
+        "mode": "E",
+        "title": "An orthonormal real basis",
+        "task": "Let p=(1,1)ᵀ/√2 and m=(1,−1)ᵀ/√2. Verify orthonormality and express e₀ in this basis.",
+        "hint": "Calculate p†p, m†m, and p†m.",
+        "answer": "Both self-products are 1 and p†m=0. e₀=(p+m)/√2, with coordinates (1/√2,1/√2)."
+      },
+      {
+        "mode": "P",
+        "title": "Normalize with an explicit failure case",
+        "task": "Write normalize(v) for a finite nonempty one-dimensional complex NumPy array, returning v/||v|| and raising ValueError when ||v||=0. Test [1,1j], [3,4], and [0,0]. Assert squared norm 1 for the valid outputs.",
+        "hint": "Use np.linalg.norm; do not divide the zero vector by zero.",
+        "answer": "Outputs are [1,1j]/√2 and [0.6,0.8]; the third raises ValueError. np.vdot(out,out).real is 1 within 1e−12 for both valid tests."
+      },
+      {
+        "mode": "E",
+        "title": "Extract a projection",
+        "task": "Let u=(1,1)ᵀ/√2 and v=(2,0)ᵀ. Calculate c=u†v, the projection cu, and the residual v−cu. Check the residual is orthogonal to u.",
+        "hint": "The coefficient is a scalar; multiply it by u afterward.",
+        "answer": "c=√2; cu=(1,1)ᵀ; residual=(1,−1)ᵀ. Its inner product with u is zero."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: norm versus probability",
+        "task": "Without notes define an inner product and orthonormality. Normalize (1,−i)ᵀ and calculate the sum of its coordinate squared magnitudes. Explain why using a plain transpose would fail for complex vectors.",
+        "hint": "Revisit the role of complex conjugation, not just the formula's appearance.",
+        "answer": "The normalized vector is (1,−i)ᵀ/√2 and the squared magnitudes sum to 1. The inner product conjugates the first input; without it a nonzero vector such as (1,i) can have self-product zero."
+      },
+      {
+        "mode": "E",
+        "title": "Coordinates in a rotated basis",
+        "task": "For p=(1,1)ᵀ/√2, m=(1,−1)ᵀ/√2, and v=(√3/2,1/2)ᵀ, find the p,m coordinates and verify their squared magnitudes sum to one.",
+        "hint": "Compute p†v and m†v.",
+        "answer": "Coordinates (√3+1)/(2√2) and (√3−1)/(2√2). Their squared magnitudes are (2+√3)/4 and (2−√3)/4, summing to 1."
+      },
+      {
+        "mode": "M",
+        "title": "Why normalization needs a nonzero vector",
+        "task": "Prove that no scalar multiple of the zero vector has norm one. Explain why a vector of squared norm 9 is normalized by dividing by 3 rather than 9.",
+        "hint": "Multiplying a vector by c multiplies its norm by |c|.",
+        "answer": "c0=0 for every scalar, so its norm stays zero. If ||v||²=9 then ||v||=3; dividing by 3 gives norm 1, while dividing by 9 gives norm 1/3."
+      },
+      {
+        "mode": "E",
+        "title": "Inner and outer products have different shapes",
+        "task": "With u=(1,i)ᵀ/√2 compute u†u and uu†, and state their dimensions.",
+        "hint": "Conjugate the entries in the row factor of the outer product.",
+        "answer": "u†u=1 is a scalar (1×1); uu†=(1/2)[[1,−i],[i,1]] is 2×2."
+      },
+      {
+        "mode": "P",
+        "title": "Projection decomposition by code",
+        "task": "For u=[1,1j]/√2 and v=[2,1] as complex arrays, calculate c=np.vdot(u,v), projection=c*u, and residual=v−projection. Assert np.vdot(u,residual)=0 and ||v||²=||projection||²+||residual||² within 1e−12. Report all three vectors/scalars.",
+        "hint": "Pythagoras applies because the residual is orthogonal.",
+        "answer": "c=(2−i)/√2; projection=[1−i/2,1/2+i]; residual=[1+i/2,1/2−i]. Both component squared norms are 5/2, and total squared norm is 5."
+      },
+      {
+        "mode": "E",
+        "title": "Overlap and global phase",
+        "task": "Let u=(1,2i)ᵀ/√5 and v=exp(iπ/3)u. Compute u†v, |u†v|², and ||u−v||². Explain why a raw coordinate-distance test is sensitive to phase.",
+        "hint": "Since u†u=1, factor out the scalar phase.",
+        "answer": "Overlap exp(iπ/3), squared magnitude 1, distance²=2−2cos(π/3)=1. Raw coordinates differ even though all relative component ratios agree."
+      },
+      {
+        "mode": "P",
+        "title": "Gram matrix audit",
+        "task": "Form columns u=[1,1j]/√2 and v=[1,−1j]/√2 into a 2×2 matrix B. Calculate G=B.conj().T@B and assert G is identity. Replace v by u, recompute G, and explain why two normalized columns need not form a basis.",
+        "hint": "Off-diagonal Gram entries test orthogonality.",
+        "answer": "First G=I. After replacement G=[[1,1],[1,1]], so the repeated columns are linearly dependent despite each having norm 1."
+      },
+      {
+        "mode": "M",
+        "title": "Vector checkpoint with reconstruction",
+        "task": "Without notes take p=(1,1)ᵀ/√2, m=(1,−1)ᵀ/√2, and v=(1,i)ᵀ/√2. Find cₚ=p†v and cₘ=m†v; reconstruct v and verify |cₚ|²+|cₘ|²=1.",
+        "hint": "Expand cₚp+cₘm one coordinate at a time.",
+        "answer": "cₚ=(1+i)/2 and cₘ=(1−i)/2. Reconstruction gives (1,i)ᵀ/√2; each coefficient has squared magnitude 1/2."
+      }
+    ]
+  },
+  {
+    "title": "Matrices, eigenvectors, and unitary maps",
+    "lesson": "Prerequisites are vectors, conjugating inner products, and orthonormal bases from module 2. A matrix A represents a linear map: A(αu+βv)=αAu+βAv. The jth column of A is the image of the jth standard basis vector. This is often easier to use than memorizing matrix multiplication. If one operation A is followed by B, the final column is BAv. Matrix expressions therefore act from right to left, even when a circuit diagram later displays operations from left to right in time.\n\nA square matrix U is unitary when U†U=I. This implies ||Uv||=||v|| and (Uu)†(Uv)=u†v. Its inverse is U†, so a unitary map loses no information about the input vector. For example, X=[[0,1],[1,0]] swaps two coordinates and is its own inverse. H=[[1,1],[1,−1]]/√2 is also unitary and its own inverse. H maps the standard basis to the orthonormal vectors p,m from module 2. The columns of any unitary matrix form an orthonormal basis; checking their individual lengths alone is insufficient.\n\nAn eigenvector v is a nonzero vector satisfying Av=λv for some eigenvalue λ. Applying A then changes only the scalar coefficient along that direction. Eigenvectors can be rescaled without changing their eigenvalues. If U is unitary, norm preservation forces every eigenvalue to have magnitude one: ||Uv||=|λ| ||v||=||v||. If A is Hermitian, meaning A†=A, its eigenvalues are real and it admits an orthonormal eigenbasis. Hermitian and unitary are different properties. Some matrices, including X and Z=diag(1,−1), have both properties, while diag(1,i) is unitary but not Hermitian.\n\nWorked example: Xp=p and Xm=−m, so p and m are eigenvectors with eigenvalues +1 and −1. The spectral expression X=pp†−mm† follows because the right-hand side has exactly the same action on each basis vector. A projector P=uu† for a normalized u obeys P²=P and P†=P. A nontrivial projector is not unitary: it annihilates vectors orthogonal to u and therefore cannot preserve every norm. Later, projectors describe measurement branches, whose probabilities and normalization require separate treatment.\n\nMatrix multiplication is generally noncommutative. Swapping the order of two physical operations can change the output. To prove two matrices differ, one counterexample input suffices. To prove that two matrices are equal as linear maps, agreement on a full basis suffices; testing a single favored state does not. This distinction matters when validating quantum circuits.\n\nIn NumPy, `A @ v` means matrix multiplication; `A * v` performs entrywise multiplication with broadcasting and is usually wrong for this task. Use `A.conj().T` for the dagger and `np.linalg.eigh` for a Hermitian eigensystem. Numerical eigenvectors may differ from hand-derived vectors by a complex phase or by a different basis within a degenerate eigenspace. Check the eigenvalue equation and subspaces rather than requiring identical printed coordinates.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), unitary operations and their matrix representation. Optional additional lectures: [MIT Quantum Information Science I](https://www.ocw.mit.edu/courses/8-370x-quantum-information-science-i-spring-2018/).",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "A map from its columns",
+        "task": "A linear map sends e₀ to (0,i)ᵀ and e₁ to (1,0)ᵀ. Write its matrix A and compute A(2,3)ᵀ.",
+        "hint": "Place the images in columns, not rows.",
+        "answer": "A=[[0,1],[i,0]] and A(2,3)ᵀ=(3,2i)ᵀ."
+      },
+      {
+        "mode": "E",
+        "title": "Rightmost operation acts first",
+        "task": "Let X=[[0,1],[1,0]], Z=diag(1,−1), and v=(1,2)ᵀ. Calculate ZXv and XZv.",
+        "hint": "Apply the rightmost matrix first and retain the minus signs.",
+        "answer": "Xv=(2,1)ᵀ so ZXv=(2,−1)ᵀ; Zv=(1,−2)ᵀ so XZv=(−2,1)ᵀ. In fact ZX=−XZ."
+      },
+      {
+        "mode": "E",
+        "title": "Unitary column test",
+        "task": "Determine whether A=[[1,1],[0,0]]/√2 is unitary. Calculate A†A rather than only the norm of one output.",
+        "hint": "Its columns are parallel and have norm 1/√2.",
+        "answer": "A†A=(1/2)[[1,1],[1,1]]≠I. The map is not unitary and loses the direction (1,−1)ᵀ."
+      },
+      {
+        "mode": "E",
+        "title": "Hadamard self-inverse",
+        "task": "For H=[[1,1],[1,−1]]/√2, compute H² and H†H. Explain why the two expressions happen to agree here.",
+        "hint": "H is real and symmetric.",
+        "answer": "Both products are I because H†=H and squaring the unscaled matrix gives 2I. H is both Hermitian and unitary."
+      },
+      {
+        "mode": "P",
+        "title": "A numerical unitary checker",
+        "task": "Write is_unitary(U) that rejects nonsquare arrays and checks U.conj().T@U≈I with atol=1e−12 and rtol=0. Test X=[[0,1],[1,0]], S=diag(1,1j), and D=diag(1,2). Return False for nonsquare arrays rather than raising an exception.",
+        "hint": "Build an identity with the same square dimension.",
+        "answer": "Results True, True, False. D†D=diag(1,4), while X†X=S†S=I."
+      },
+      {
+        "mode": "E",
+        "title": "Eigenpairs of a coordinate swap",
+        "task": "Find normalized eigenvectors of X=[[0,1],[1,0]] with eigenvalues +1 and −1, and verify orthogonality.",
+        "hint": "Solve v₁=λv₀ and v₀=λv₁.",
+        "answer": "(1,1)ᵀ/√2 has eigenvalue +1; (1,−1)ᵀ/√2 has eigenvalue −1. Their inner product is zero."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: two matrix properties",
+        "task": "Without notes state the definitions of unitary and Hermitian. Classify S=diag(1,i) and Z=diag(1,−1), and explain why real eigenvalues alone do not prove an arbitrary matrix Hermitian.",
+        "hint": "Check conjugate transpose directly; an eigenvalue statement is not the definition.",
+        "answer": "S is unitary but not Hermitian; Z is both. For example [[1,1],[0,1]] has real eigenvalues but differs from its conjugate transpose."
+      },
+      {
+        "mode": "E",
+        "title": "Projector algebra",
+        "task": "Let p=(1,1)ᵀ/√2 and P=pp†. Compute P, P², Pp, and Pm for m=(1,−1)ᵀ/√2. Is P unitary?",
+        "hint": "Use p†p=1 and p†m=0.",
+        "answer": "P=(1/2)[[1,1],[1,1]], P²=P, Pp=p, Pm=0. It is not unitary because it maps the unit vector m to zero."
+      },
+      {
+        "mode": "M",
+        "title": "Unitary eigenvalues lie on a circle",
+        "task": "Prove that if U†U=I and Uv=λv for nonzero v, then |λ|=1. State why the nonzero condition on v matters.",
+        "hint": "Compare ||Uv||² calculated in two ways.",
+        "answer": "v†U†Uv=||v||² and ||λv||²=|λ|²||v||². Divide by positive ||v||² to obtain |λ|²=1; this division would fail for v=0."
+      },
+      {
+        "mode": "E",
+        "title": "Change the coordinates of an operator",
+        "task": "Let B=H=[[1,1],[1,−1]]/√2 and Z=diag(1,−1). Calculate B†ZB, the matrix of Z in the basis formed by B's columns.",
+        "hint": "Multiply the matrices; this is a basis change rather than a new physical state.",
+        "answer": "B†ZB=[[0,1],[1,0]]=X. Z exchanges the basis vectors p and m."
+      },
+      {
+        "mode": "P",
+        "title": "Spectral reconstruction",
+        "task": "Use np.linalg.eigh on A=[[2,1j],[−1j,2]]. Reconstruct A as V@diag(values)@V.conj().T and assert equality within 1e−12. Also assert each column satisfies Av=λv. Report the eigenvalues.",
+        "hint": "The matrix is Hermitian despite its imaginary off-diagonal entries.",
+        "answer": "Eigenvalues are 1 and 3. Reconstruction and the two residual checks pass. Eigenvector phases may vary, so compare residuals rather than a fixed printed sign convention."
+      },
+      {
+        "mode": "E",
+        "title": "Construct an inverse from a dagger",
+        "task": "Let U=diag(exp(iπ/4),exp(−iπ/3)). Write U† and calculate U†U. Compare U† with the plain transpose Uᵀ.",
+        "hint": "A diagonal matrix is unchanged by transpose but not generally by conjugation.",
+        "answer": "U†=diag(exp(−iπ/4),exp(iπ/3)), giving I on multiplication. Uᵀ=U and is not its inverse here."
+      },
+      {
+        "mode": "P",
+        "title": "Check maps on a basis",
+        "task": "Set X=[[0,1],[1,0]], Z=diag(1,−1), H=[[1,1],[1,−1]]/√2. Verify HXH=Z by applying both sides to each standard basis column, then verify the full matrix equality. Explain why one input alone would not prove equality.",
+        "hint": "Two linearly independent columns span C².",
+        "answer": "Both e₀ and e₁ agree, yielding e₀ and −e₁ respectively. Matrix equality follows by linearity; agreement on only one vector leaves action on the other direction undetermined."
+      },
+      {
+        "mode": "M",
+        "title": "Matrix foundations checkpoint",
+        "task": "Without notes let P=diag(1,0), U=diag(1,i), and v=(1,1)ᵀ/√2. Compute ||Pv||² and ||Uv||², classify P and U as unitary or not, and explain which output needs normalization if used as a conditional branch.",
+        "hint": "Distinguish norm preservation from merely producing a nonzero output.",
+        "answer": "Squared norms are 1/2 and 1. P is not unitary; U is unitary. Pv must be divided by √(1/2) for a normalized conditional branch, while Uv is already normalized."
+      }
+    ]
+  },
+  {
+    "title": "Classical information and reversible computation",
+    "lesson": "Prerequisites are probability distributions, binary notation, and linear maps from modules 1–3. A bit has two possible classical values, 0 and 1. A register of n bits has 2ⁿ possible strings. We write a string q₀q₁…qₙ₋₁ with q₀ the most significant bit: its integer label is Σⱼqⱼ2ⁿ⁻¹⁻ʲ. Fixing this convention now prevents later tensor-product and circuit mistakes. The exclusive-or operation a⊕b is addition modulo two: it is zero when the bits agree and one when they differ.\n\nA deterministic classical function maps each input string to one output string. It is reversible on a finite state set exactly when it is a permutation: no two different inputs share an output. NOT, x↦x⊕1, is reversible and is its own inverse. AND, (a,b)↦ab, discards information because three inputs map to zero. A reversible embedding keeps enough information to undo the computation. For any Boolean f(x), define U_f:(x,y)↦(x,y⊕f(x)). Applying this twice returns (x,y), because f(x)⊕f(x)=0. The output bit y must be included in the interface; setting it initially to zero is a special use of the map, not its complete definition.\n\nWorked example: with f(a,b)=ab, the embedding acts on three bits as (a,b,c)↦(a,b,c⊕ab). Only 110 and 111 are swapped; the other six strings are unchanged. This is the Toffoli operation. It computes AND into a clean target when c=0, yet remains invertible on all eight inputs. Its permutation matrix has exactly one one in each row and column, and zeros elsewhere. Such a matrix is unitary when the same linear map is allowed to act on complex vectors.\n\nControlled-NOT, or CNOT, maps (a,b) to (a,a⊕b). The first bit is the control and the second the target in this definition. CNOT changes the target only when the control is one. Later, linearity will extend its action to superpositions. At this stage the truth table is enough. Never infer that a map is reversible only from tests on a chosen input subset: inspect the whole finite set or provide an inverse formula.\n\nA probability distribution is not the same as a classical state string. A reversible permutation merely rearranges its probabilities, preserving Shannon entropy H(p)=−Σₓpₓlog₂pₓ, with 0 log₂0 defined as zero by continuity. Erasing a fair bit to a fixed zero produces zero output uncertainty but is not a reversible permutation of that bit alone. A complete physical account must include other systems; we do not equate an abstract logical map with a thermodynamic experiment here.\n\nA useful habit is to count inputs, outputs, and retained work bits before constructing a circuit. Reversible computation often computes temporary values, uses them, and uncomputes them by reversing the operations. This removes unwanted work data without erasing information from the complete state. The exercises build that habit on small truth tables that can be audited exhaustively.",
+    "reading": "Read [IBM Single Systems: classical information](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/classical-information). For reversible computing lectures, use [MIT Quantum Information Science I, Part 1](https://www.ocw.mit.edu/courses/8-370x-quantum-information-science-i-spring-2018/).",
+    "video": "V7",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Binary labels with a fixed order",
+        "task": "Interpret strings 001, 101, and 110 as three-bit integers with the leftmost bit most significant. Write the three-bit representation of decimal 3.",
+        "hint": "The weights are 4,2,1 from left to right.",
+        "answer": "The integers are 1,5,6; decimal 3 is 011. Leading zeros retain register width."
+      },
+      {
+        "mode": "M",
+        "title": "An irreversible truth table",
+        "task": "List all four inputs to f(a,b)=a AND b and their outputs. Explain why this function has no inverse that recovers both inputs from the output alone.",
+        "hint": "Count how many distinct inputs produce zero.",
+        "answer": "00→0, 01→0, 10→0, 11→1. Three inputs share output 0, so no inverse can identify which of them occurred."
+      },
+      {
+        "mode": "E",
+        "title": "Controlled-NOT on classical bits",
+        "task": "For C(a,b)=(a,a⊕b), list outputs in input order 00,01,10,11. Apply C twice to each input.",
+        "hint": "The target flips only for control one.",
+        "answer": "Outputs 00,01,11,10. Applying C again restores every input, so C is self-inverse."
+      },
+      {
+        "mode": "E",
+        "title": "Reversible AND into a target",
+        "task": "For T(a,b,c)=(a,b,c⊕ab), list the inputs that change and their outputs. What value appears in the target when c=0?",
+        "hint": "Only ab=1 flips the last bit.",
+        "answer": "Only 110→111 and 111→110 change. With initial c=0 the target output is ab, while a and b are retained."
+      },
+      {
+        "mode": "P",
+        "title": "Exhaustive reversibility test",
+        "task": "Write a Python function mapping integers 0…7 through T(a,b,c)=(a,b,c⊕ab), with a the most significant bit. Assert the eight outputs are distinct and applying the map twice returns each input. Report the output list in ascending input order.",
+        "hint": "Extract a=(x>>2)&1, b=(x>>1)&1, c=x&1.",
+        "answer": "Output list [0,1,2,3,4,5,7,6]. Its sorted version is range(8), and composition with itself is identity."
+      },
+      {
+        "mode": "E",
+        "title": "Entropy of a biased bit",
+        "task": "Compute H(p)=−Σp log₂p for a bit with probabilities [1/4,3/4], then after NOT swaps the probabilities. Use at least six decimal places or an exact logarithmic expression.",
+        "hint": "Entropy sums over probabilities without depending on their labels.",
+        "answer": "Both entropies equal 2−(3/4)log₂3≈0.811278 bits. NOT changes labels but not the uncertainty measure."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: reversible versus normalized",
+        "task": "Without notes explain why a map that sends both classical inputs 0 and 1 to 0 is not a permutation. Represent it by a 2×2 matrix whose columns are output basis states and check whether it is unitary.",
+        "hint": "Both columns equal e₀.",
+        "answer": "Matrix [[1,1],[0,0]] has duplicate columns; A†A=[[1,1],[1,1]]≠I. Sending valid basis states to valid basis states does not by itself imply unitarity."
+      },
+      {
+        "mode": "M",
+        "title": "Boolean function embedding proof",
+        "task": "Let f map n-bit strings to one bit. Prove U_f(x,y)=(x,y⊕f(x)) is self-inverse for every x and both values of y. Explain why restricting a truth table to y=0 would be an incomplete specification.",
+        "hint": "f(x) is unchanged because x is retained.",
+        "answer": "Applying twice yields (x,y⊕f(x)⊕f(x))=(x,y). Both target inputs matter to define the full 2^(n+1)-input permutation and its linear extension."
+      },
+      {
+        "mode": "E",
+        "title": "Permutation matrix orientation",
+        "task": "For two-bit CNOT with the first bit as control, construct its 4×4 matrix in basis 00,01,10,11.",
+        "hint": "Column j is the output for input basis state j.",
+        "answer": "C=[[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]]. The last two columns are swapped relative to identity."
+      },
+      {
+        "mode": "P",
+        "title": "Build a permutation matrix safely",
+        "task": "Given mapping=[0,1,3,2], construct P with P[mapping[j],j]=1 and all other entries zero. Assert P.conj().T@P=I and that P@e_j=e_mapping[j] for each j. Reject mapping=[0,0,2,3] as nonbijective.",
+        "hint": "Validate that sorted(mapping)==list(range(len(mapping))) before building.",
+        "answer": "The valid matrix is the CNOT matrix; all basis and unitary checks pass. Duplicate output 0 makes the second mapping invalid before any matrix is used."
+      },
+      {
+        "mode": "E",
+        "title": "Compute and uncompute a work bit",
+        "task": "Start (a,b,w,y)=(1,1,0,0). First replace w by w⊕ab, then y by y⊕w, then w by w⊕ab. Give the state after each step. Explain what remains in y and w.",
+        "hint": "The third step reverses the temporary computation without touching y.",
+        "answer": "States 1110,1111,1101. The final work bit w=0 is restored, while y=1 retains the AND result and a,b remain unchanged."
+      },
+      {
+        "mode": "M",
+        "title": "Why erasure needs another system",
+        "task": "Suppose a reversible two-register map is claimed to send (x,0) to (0,0) for both x=0 and x=1. Show the contradiction. Propose a reversible operation that makes the first register zero but retains x elsewhere.",
+        "hint": "Reversibility forbids collisions even on a subset of inputs.",
+        "answer": "Two distinct inputs cannot share one output. SWAP sends (x,0) to (0,x); the first register is cleared but the information is retained in the second."
+      },
+      {
+        "mode": "P",
+        "title": "Entropy under a permutation",
+        "task": "Use p=np.array([0.1,0.2,0.3,0.4]) and mapping=[0,1,3,2]. Form q with q[mapping[j]]=p[j]. Calculate both Shannon entropies in bits and assert equality within 1e−12. Explain why entropy preservation here does not create randomness.",
+        "hint": "A permutation relabels the entries rather than changing them.",
+        "answer": "q=[0.1,0.2,0.4,0.3]. Both entropies are approximately 1.846439344671. The multiset of probabilities is unchanged."
+      },
+      {
+        "mode": "M",
+        "title": "Classical-to-quantum preparation checkpoint",
+        "task": "Without notes write the CNOT truth table, explain why AND alone is not reversible, and give the reversible embedding of an arbitrary Boolean f. State the difference between a register's 2^n possible strings and the n bits returned by reading it once.",
+        "hint": "Separate the number of possible outcomes from the amount of data in one outcome.",
+        "answer": "CNOT sends 00,01,10,11 to 00,01,11,10. AND has collisions. U_f(x,y)=(x,y⊕f(x)) is reversible. One readout yields one n-bit string, not a list of all 2^n alternatives."
+      }
+    ]
+  },
+  {
+    "title": "Qubit states and the Bloch sphere",
+    "lesson": "Prerequisites are normalized complex vectors and unitary maps from modules 1–3. A qubit is a quantum system whose pure states are represented by unit vectors in C², with vectors differing only by a global phase representing the same physical pure state. Choose basis states |0⟩=(1,0)ᵀ and |1⟩=(0,1)ᵀ. A pure state has the form |ψ⟩=α|0⟩+β|1⟩ with |α|²+|β|²=1. The numbers α and β are amplitudes, not probabilities. Measuring in this chosen basis yields 0 with probability |α|² and 1 with probability |β|². The next module develops measurement more fully.\n\nMultiplying the entire vector by exp(iγ) changes no measurement probabilities, including measurements in other bases. Changing the phase of only one coordinate can change observable predictions. For example, |+⟩=(|0⟩+|1⟩)/√2 and |−⟩=(|0⟩−|1⟩)/√2 have the same probabilities in the 0,1 basis, but they are orthogonal. They are not the same state and are not related by one global phase. Relative phases encode information that a single chosen measurement can miss.\n\nAfter removing a global phase, every pure qubit state can be written cos(θ/2)|0⟩+exp(iφ)sin(θ/2)|1⟩, with 0≤θ≤π and φ understood modulo 2π. Its Bloch vector is (sinθ cosφ, sinθ sinφ, cosθ). Equivalently, for amplitudes α,β, x=2 Re(conj(α)·β), y=2 Im(conj(α)·β), and z=|α|²−|β|². A pure state has x²+y²+z²=1. At the north and south poles, φ is irrelevant because the corresponding point does not move when the azimuth changes.\n\nWorked example: |ψ⟩=(|0⟩+i|1⟩)/√2 has conj(α)·β=i/2. Hence x=0, y=1, and z=0. It lies on the positive y axis, with θ=π/2 and φ=π/2. Its computational-basis probabilities are nevertheless 1/2 and 1/2, just like |+⟩, which lies on the positive x axis. Those shared probabilities do not identify the state.\n\nThe Bloch sphere is a representation of a single qubit's pure states, not a physical ball containing the particle. Its Cartesian coordinates will equal expectations of three particular measurements, giving the picture operational meaning. We will later extend the picture to mixed states inside the sphere. For now, keep that extension separate: the coordinate list (1/2,1/2) is not a normalized state vector, even though it is a valid probability distribution.\n\nFor normalized pure vectors u,v, the quantity |u†v|² is their squared overlap. It equals one exactly when they differ only by a global phase and zero exactly when they are orthogonal. This supplies a robust comparison in numerical work. A coordinate-by-coordinate equality test would incorrectly reject physically equivalent representations. In your answers distinguish the mathematical vector, the represented physical state, and the probabilities of a specified measurement.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), quantum state vectors and global phase; consult the Bloch-coordinate definitions in this module before doing the geometry exercises.",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Which columns represent pure states",
+        "task": "Decide which of v₁=(1,0)ᵀ, v₂=(1,1)ᵀ/√2, v₃=(1/2,1/2)ᵀ, and v₄=(0,i)ᵀ are normalized qubit state vectors. Give each squared norm.",
+        "hint": "A state vector needs squared norm one, not coordinate sum one.",
+        "answer": "Squared norms are 1,1,1/2,1. v₁,v₂,v₄ are normalized; v₃ is not."
+      },
+      {
+        "mode": "E",
+        "title": "Born probabilities for one specified basis",
+        "task": "For |ψ⟩=(√3|0⟩+i|1⟩)/2, calculate the probabilities of outcomes 0 and 1 in the computational basis. Which information in the amplitudes is absent from these two probabilities?",
+        "hint": "Square magnitudes separately.",
+        "answer": "Probabilities 3/4 and 1/4. The relative phase π/2 is absent from this measurement distribution."
+      },
+      {
+        "mode": "M",
+        "title": "Global versus relative phase",
+        "task": "Compare u=(1,1)ᵀ/√2, v=(i,i)ᵀ/√2, and w=(1,i)ᵀ/√2. Identify which pairs represent the same pure state by testing whether one common unit-magnitude scalar relates them.",
+        "hint": "A global phase must multiply both nonzero components by the same factor.",
+        "answer": "u and v are equivalent with v=iu. Neither w versus u nor w versus v has a common component ratio, so w represents a different state."
+      },
+      {
+        "mode": "E",
+        "title": "Angles to amplitudes",
+        "task": "With θ=π/3 and φ=π/2, write cos(θ/2)|0⟩+exp(iφ)sin(θ/2)|1⟩ as a column and compute its Bloch vector.",
+        "hint": "Use sin(π/3)=√3/2 and cos(π/3)=1/2.",
+        "answer": "Column (√3/2,i/2)ᵀ; Bloch vector (0,√3/2,1/2)."
+      },
+      {
+        "mode": "P",
+        "title": "Amplitudes to Bloch coordinates",
+        "task": "Write bloch(psi) for a normalized length-two complex array using x=2Re(conj(α)β), y=2Im(conj(α)β), z=|α|²−|β|². Test |0⟩, (1,1)/√2, and (1,i)/√2, and assert unit Bloch-vector lengths.",
+        "hint": "Validate input normalization before interpreting coordinates physically.",
+        "answer": "Expected vectors are (0,0,1), (1,0,0), and (0,1,0). Their squared lengths are 1 within 1e−12."
+      },
+      {
+        "mode": "E",
+        "title": "Six cardinal states",
+        "task": "Give normalized state vectors for Bloch points (0,0,1), (0,0,−1), (1,0,0), (−1,0,0), (0,1,0), and (0,−1,0), up to global phase.",
+        "hint": "Use |0⟩, |1⟩ and equal-magnitude superpositions.",
+        "answer": "In order: |0⟩, |1⟩, (1,1)/√2, (1,−1)/√2, (1,i)/√2, (1,−i)/√2."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: information missed by one measurement",
+        "task": "Without notes give two different normalized pure states with computational-basis probabilities [1/2,1/2]. Prove they are different physical states by showing their squared overlap is less than one.",
+        "hint": "The states |+⟩ and |−⟩ provide an especially sharp example.",
+        "answer": "|+⟩=(1,1)/√2 and |−⟩=(1,−1)/√2 have zero overlap and are orthogonal, despite identical computational-basis probabilities."
+      },
+      {
+        "mode": "E",
+        "title": "Overlap between two qubit directions",
+        "task": "Let u=|0⟩ and v=cos(π/6)|0⟩+sin(π/6)|1⟩. Compute |u†v|² and the angle between their Bloch vectors.",
+        "hint": "State amplitudes use half of the polar Bloch angle.",
+        "answer": "Squared overlap cos²(π/6)=3/4. Their Bloch vectors are separated by π/3, not π/6."
+      },
+      {
+        "mode": "M",
+        "title": "Polar-coordinate nonuniqueness",
+        "task": "At θ=0, compare the state parametrizations with φ=0 and φ=π/2. At θ=π compare the same two azimuths. Explain why these do not give four different physical states.",
+        "hint": "One of the two amplitudes vanishes at each pole.",
+        "answer": "At θ=0 both give |0⟩. At θ=π they give |1⟩ and i|1⟩, differing only by global phase. Each pole is a single physical state with no unique azimuth."
+      },
+      {
+        "mode": "E",
+        "title": "Recover a useful angle pair",
+        "task": "For |ψ⟩=(|0⟩−i|1⟩)/√2, give θ∈[0,π] and φ∈[0,2π), and calculate x,y,z directly from the amplitudes.",
+        "hint": "The second amplitude has phase 3π/2 modulo 2π.",
+        "answer": "θ=π/2, φ=3π/2; conj(α)·β=−i/2 gives Bloch vector (0,−1,0)."
+      },
+      {
+        "mode": "P",
+        "title": "Compare states without fixing global phase",
+        "task": "Write same_pure_state(u,v) for normalized length-two inputs, returning whether |np.vdot(u,v)|² is 1 within 1e−12. Test u=[1,1j]/√2 with v=exp(0.7j)*u and with w=[1,−1j]/√2. Also show that np.allclose(u,v) is False for this phase.",
+        "hint": "A magnitude-squared overlap removes the common phase.",
+        "answer": "The state-equivalence results are True and False. The u,w overlap is zero; raw equality rejects v even though it is the same pure state."
+      },
+      {
+        "mode": "E",
+        "title": "Normalization does not remove a relative phase",
+        "task": "Normalize v=(2,2exp(iπ/4))ᵀ using a positive real divisor. Calculate the resulting Bloch vector and explain whether normalization changed the relative phase.",
+        "hint": "The norm is 2√2.",
+        "answer": "State (1,exp(iπ/4))ᵀ/√2 has Bloch vector (1/√2,1/√2,0). Dividing both entries by the same positive number preserves the relative phase π/4."
+      },
+      {
+        "mode": "P",
+        "title": "A phase sweep with constant Z probabilities",
+        "task": "For φ∈{0,π/2,π,3π/2}, form psi=[1,exp(1j*φ)]/√2. Print the coordinate squared magnitudes and Bloch vector. Assert all distributions equal [0.5,0.5] and list the four distinct Bloch points.",
+        "hint": "Varying azimuth moves a pure state around the equator.",
+        "answer": "Points are (1,0,0),(0,1,0),(−1,0,0),(0,−1,0). All have computational probabilities [1/2,1/2], demonstrating incomplete information from that one basis."
+      },
+      {
+        "mode": "M",
+        "title": "Qubit geometry checkpoint",
+        "task": "Without notes normalize (√3,i)ᵀ, give its computational probabilities and Bloch vector, and decide whether multiplying the result by −i changes its physical state.",
+        "hint": "Reuse both complex inner products and the Bloch-coordinate formulas.",
+        "answer": "Normalized vector (√3,i)ᵀ/2; probabilities (3/4,1/4); Bloch vector (0,√3/2,1/2). Multiplication by −i is a global phase and changes no physical state."
+      }
+    ]
+  },
+  {
+    "title": "Measurement, basis choice, and the Born rule",
+    "lesson": "Prerequisites are inner products, projectors, and pure qubit states. A projective measurement with an orthonormal basis {bₖ} has outcome probabilities pₖ=|bₖ†ψ|² for a normalized input |ψ⟩. If outcome k has positive probability and is observed, the post-measurement state is bₖ up to global phase. More generally, projectors Pₖ onto orthogonal subspaces satisfy ΣₖPₖ=I; the probability is ψ†Pₖψ and the conditional state is Pₖψ/√pₖ. This expression is undefined for a zero-probability outcome. Never normalize a zero branch and call it a possible event.\n\nA computational-basis or Z measurement uses |0⟩ and |1⟩. Assigning scores +1 and −1 to these outcomes gives expectation ⟨Z⟩=p₀−p₁ for Z=diag(1,−1). An X measurement uses |+⟩ and |−⟩ with scores +1 and −1. A Y measurement uses |+i⟩=(|0⟩+i|1⟩)/√2 and |−i⟩=(|0⟩−i|1⟩)/√2. These are three different experimental choices. The Bloch vector's x,y,z coordinates are precisely their expected scores.\n\nWorked example: for |ψ⟩=(√3|0⟩+|1⟩)/2, a Z measurement gives probabilities 3/4 and 1/4. An X measurement instead gives p₊=|(√3+1)/(2√2)|²=(2+√3)/4 and p₋=(2−√3)/4. Their difference is √3/2. Those probabilities arise from adding signed amplitudes before squaring; they cannot be obtained by merely relabeling the Z probabilities.\n\nMeasurement changes subsequent predictions when its outcome is used to condition the state. If you measure Z twice with no intervening operation, the second result repeats the first with certainty. If you insert an X measurement between them, the last Z result can change. Sequential probabilities must multiply the probability of the first outcome by the next probability calculated from the corresponding conditional state. Treating every step as an independent fresh measurement of the initial state is wrong.\n\nA measurement basis can be implemented by a unitary before computational measurement. If the columns of B are the desired basis vectors, applying B† maps them to standard basis vectors. Therefore measuring Z after B† has probabilities |(B†ψ)ₖ|². For the X basis B=H and H†=H. An expectation value such as 0.6 is an average over many independent preparations, not an outcome of a single ±1 measurement.\n\nDistinguish a known theoretical probability from an empirical frequency. N independent shots produce counts with sampling variation; a seed makes a simulation reproducible but does not suppress that variation. For ±1 outcomes with mean μ, the variance is 1−μ² and the standard deviation of their sample mean is √[(1−μ²)/N]. These formulas assume identical independent preparations and measurements. Technical drift or correlated errors require a different model. The exercises first practice exact probabilities, then use simulations to make uncertainty visible without replacing the mathematical calculation.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), quantum measurement, and [IBM Multiple Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/multiple-systems/introduction) only for its reminder that measurement outcomes are classical data.",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Computational measurement branches",
+        "task": "For psi=(√3,i)ᵀ/2, compute Z-basis outcome probabilities and normalized conditional states. Express the states up to global phase.",
+        "hint": "Use projectors diag(1,0) and diag(0,1).",
+        "answer": "Probabilities 3/4 and 1/4. Conditional vectors are |0⟩ and i|1⟩, physically |0⟩ and |1⟩."
+      },
+      {
+        "mode": "E",
+        "title": "An X-basis measurement",
+        "task": "For psi=(√3,1)ᵀ/2, compute probabilities for |+⟩=(1,1)/√2 and |−⟩=(1,−1)/√2. Verify they sum to one.",
+        "hint": "Take inner products with the basis vectors before squaring.",
+        "answer": "Probabilities (2+√3)/4 and (2−√3)/4; the sum is 1."
+      },
+      {
+        "mode": "E",
+        "title": "Detect an imaginary relative phase",
+        "task": "For psi=(1,i)ᵀ/√2 calculate Y-basis probabilities using |+i⟩=(1,i)/√2 and |−i⟩=(1,−i)/√2. Contrast them with Z-basis probabilities.",
+        "hint": "The input equals one Y-basis vector.",
+        "answer": "Y probabilities are [1,0]; Z probabilities are [1/2,1/2]. The phase is detectable with the appropriate basis."
+      },
+      {
+        "mode": "M",
+        "title": "Impossible branch normalization",
+        "task": "An input |0⟩ is measured in the Z basis. Compute P₁|0⟩ for P₁=|1⟩⟨1| and explain why no normalized conditional state for outcome 1 is defined by this experiment.",
+        "hint": "The event has probability zero.",
+        "answer": "P₁|0⟩=0 and p₁=0; division by √p₁ is undefined. Assigning a conditional state to an impossible observed branch is not warranted."
+      },
+      {
+        "mode": "P",
+        "title": "A basis-measurement function",
+        "task": "Write probabilities(psi,B) returning abs(B.conj().T@psi)**2 for normalized psi and a unitary square B whose columns are basis vectors. Test psi=[1,0] with B=I and B=H=[[1,1],[1,−1]]/√2. Assert nonnegative outputs summing to one.",
+        "hint": "Treat the unitary/normalization conditions as validated inputs; do not square complex amplitudes directly.",
+        "answer": "Outputs [1,0] and [1/2,1/2]. Using abs(... )**2 yields real nonnegative probabilities; multiplying complex amplitudes by themselves would be wrong."
+      },
+      {
+        "mode": "E",
+        "title": "Measurement repeatability",
+        "task": "Begin with |+⟩. Measure Z and then Z again with no gate between. Give the joint probabilities P(00), P(01), P(10), P(11), where positions record successive outcomes.",
+        "hint": "Condition the second measurement on the first branch.",
+        "answer": "Joint probabilities [1/2,0,0,1/2]. The first outcome is random; the second repeats it with certainty."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: an expectation is not an outcome",
+        "task": "Without notes define the Born rule in an orthonormal basis. A ±1 measurement has p(+1)=0.8. Compute its expectation and variance, and state whether one shot can return the expectation.",
+        "hint": "Use S²=1.",
+        "answer": "Born probability is |bₖ†ψ|². Mean 0.8−0.2=0.6; variance 1−0.36=0.64. One shot returns ±1, not 0.6."
+      },
+      {
+        "mode": "E",
+        "title": "Disturbance from an intermediate basis",
+        "task": "Start in |0⟩. Measure X and then Z. Give the joint probabilities for (+,0),(+,1),(−,0),(−,1) and the probability that the final Z outcome is 1.",
+        "hint": "X first produces |+⟩ or |−⟩, each with probability 1/2.",
+        "answer": "Each joint event has probability 1/4, and final P(Z=1)=1/2. Without the intermediate X measurement it would be zero."
+      },
+      {
+        "mode": "E",
+        "title": "A basis change before readout",
+        "task": "Let H=[[1,1],[1,−1]]/√2 and psi=(1,i)ᵀ/√2. Compute Hpsi and its computational probabilities. Show these equal the direct X-basis probabilities of psi.",
+        "hint": "The entries of Hpsi are the X-basis overlaps.",
+        "answer": "Hpsi=((1+i)/2,(1−i)/2)ᵀ, with probabilities [1/2,1/2], matching the direct inner products."
+      },
+      {
+        "mode": "P",
+        "title": "Simulate shots without changing the state",
+        "task": "For ideal probabilities p=[3/4,1/4], use rng=np.random.default_rng(606) and rng.choice(2,size=20000,p=p). Report the frequency of outcome 1 and the sample mean of 1−2*outcomes. Compute the exact sign mean and its theoretical standard deviation.",
+        "hint": "Draw each shot from a fresh identical preparation; the sign is ±1.",
+        "answer": "Exact sign mean 1/2; sign variance 3/4; sample-mean SD √(3/(4×20000))≈0.00612372. Code must report realized values, validate binary outcomes, and avoid demanding exact agreement with 1/2."
+      },
+      {
+        "mode": "E",
+        "title": "How many independent shots",
+        "task": "A ±1 measurement has unknown mean μ∈[−1,1]. Using Var(sample mean)=(1−μ²)/N, find an N sufficient to make its standard deviation at most 0.02 for every μ. This is a standard-deviation bound, not a confidence guarantee.",
+        "hint": "Use the largest possible variance, which is 1.",
+        "answer": "N≥1/(0.02²)=2500. This controls standard deviation only; a probability guarantee needs an additional concentration or interval argument."
+      },
+      {
+        "mode": "M",
+        "title": "Why one basis cannot distinguish every state",
+        "task": "Show that |+⟩ and |−⟩ produce identical Z distributions but are perfectly distinguishable by X measurement. Explain why observing a long sequence of fair Z outcomes cannot decide between these two preparation hypotheses.",
+        "hint": "Identical data distributions carry no likelihood discrimination between the hypotheses.",
+        "answer": "Both Z distributions are [1/2,1/2]; X returns + with certainty for |+⟩ and − with certainty for |−⟩. Increasing Z-shot count does not break equality of the likelihoods."
+      },
+      {
+        "mode": "P",
+        "title": "Enumerate sequential measurement branches",
+        "task": "Implement exact branch enumeration for X then Z on psi=[1,0]. Use X-basis projectors outer(b,conj(b)) for b=[1,±1]/√2; multiply the first probability by the conditional Z probabilities. Assert all four joint probabilities are 1/4 and total mass 1.",
+        "hint": "Normalize each positive-probability first branch before the second measurement.",
+        "answer": "Each X branch has probability 1/2 and each conditional Z distribution is [1/2,1/2]. The resulting 2×2 joint array has every entry 1/4."
+      },
+      {
+        "mode": "M",
+        "title": "Measurement checkpoint across representations",
+        "task": "Without notes take psi=(√3,i)ᵀ/2. Calculate Z and Y expected scores, give the Y outcome probabilities, and state the standard deviation of the Z-score mean for N=300 independent shots.",
+        "hint": "Y mean is 2Im(conj(α)β); recover p±=(1±mean)/2.",
+        "answer": "Z mean 1/2; Y mean √3/2; Y probabilities (2±√3)/4. Z variance 3/4 gives sample-mean SD √[(3/4)/300]=0.05."
+      }
+    ]
+  },
+  {
+    "title": "Single-qubit gates and interference",
+    "lesson": "Prerequisites are matrices, qubit states, and measurement in modules 3, 5, and 6. A gate in the ideal closed-system model is a unitary map on state vectors. The Pauli gates are X=[[0,1],[1,0]], Y=[[0,−i],[i,0]], and Z=diag(1,−1). X swaps computational amplitudes; Z changes the sign of the |1⟩ amplitude; Y combines an amplitude swap with phases. All three are Hermitian, unitary, and square to identity. Their action on the Bloch vector is a half-turn about the corresponding axis, even though their matrices differ from some rotation conventions by a global phase.\n\nThe Hadamard H=[[1,1],[1,−1]]/√2 exchanges the computational and X bases: H|0⟩=|+⟩, H|1⟩=|−⟩, H|+⟩=|0⟩, and H|−⟩=|1⟩. The phase gates S=diag(1,i) and T=diag(1,exp(iπ/4)) satisfy S²=Z and T²=S. Neither S nor T changes computational-basis probabilities immediately, but the relative phase they introduce can affect a later measurement after a basis-changing gate.\n\nWorked example: start in |0⟩, apply H, then S, then H. The successive vectors are (1,1)/√2, (1,i)/√2, and ((1+i)/2,(1−i)/2). Final Z probabilities are 1/2,1/2. Replacing S by Z gives |1⟩ with certainty after the last H. The second H recombines amplitudes, converting their relative phase into a measurable probability change. A circuit is not a sequence of probabilities unless an actual measurement destroys the relevant coherence between stages.\n\nWe use rotations Rₐ(θ)=exp(−iθσₐ/2), with θ in radians and σₐ a Pauli matrix. Because σₐ²=I, Rₐ(θ)=cos(θ/2)I−i sin(θ/2)σₐ. Every angle in the following tasks is measured in radians. In particular Rᵧ(θ)=[[cos(θ/2),−sin(θ/2)],[sin(θ/2),cos(θ/2)]], while R_z(θ)=diag(exp(−iθ/2),exp(iθ/2)). Rᵧ(θ)|0⟩ prepares real amplitudes with polar angle θ. Applying R_z(φ) afterward creates the general relative phase φ, up to a global factor.\n\nFor time order, write explicit words or arrows before translating into matrix products. Applying A then B then C means CBA|ψ⟩. To undo that sequence, apply C† then B† then A†, whose product is A†B†C†. Reversing the matrix order without taking daggers is not generally enough. You can validate the result by composing the full inverse with the original map on a basis.\n\nGlobal phase may be ignored when comparing the output state of an isolated single-qubit circuit. It must not be discarded blindly when constructing a controlled version of a gate: a phase on only one control branch can become relative phase. We will return to that distinction with multi-qubit operations. For now, keep both exact matrix equalities and equalities up to global phase clearly labeled. Numerical checks should preserve complex dtype and compare norms after every gate to catch accidental elementwise multiplication or nonunitary definitions.",
+    "reading": "Read [IBM Single Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/single-systems/quantum-information), unitary operations; use the explicit gate and rotation conventions in these teaching notes.",
+    "video": "V1",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Pauli actions with phases",
+        "task": "Using X=[[0,1],[1,0]], Y=[[0,−i],[i,0]], Z=diag(1,−1), give each gate's action on |0⟩ and |1⟩. Retain the phases even when global for one input.",
+        "hint": "Read each matrix column as the corresponding basis output.",
+        "answer": "X|0⟩=|1⟩, X|1⟩=|0⟩; Y|0⟩=i|1⟩, Y|1⟩=−i|0⟩; Z|0⟩=|0⟩, Z|1⟩=−|1⟩."
+      },
+      {
+        "mode": "E",
+        "title": "Hadamard changes the question",
+        "task": "With H=[[1,1],[1,−1]]/√2, calculate H|+⟩ and H|−⟩. Interpret Z measurement afterward as a measurement before the gate.",
+        "hint": "Apply H to the two X-basis columns.",
+        "answer": "Outputs |0⟩ and |1⟩. Z readout after H distinguishes the X-basis states and implements an X measurement on the input."
+      },
+      {
+        "mode": "E",
+        "title": "Powers of phase gates",
+        "task": "Let S=diag(1,i), T=diag(1,exp(iπ/4)). Compute S², S⁴, T², and T⁸ exactly.",
+        "hint": "Only the second diagonal entry changes under a power.",
+        "answer": "S²=Z, S⁴=I, T²=S, T⁸=I."
+      },
+      {
+        "mode": "E",
+        "title": "Relative phase becomes a population",
+        "task": "Start in |0⟩ and apply H, then Z, then H. Give the vector after each step and the final probability of outcome 1.",
+        "hint": "H first prepares |+⟩, and Z converts it to |−⟩.",
+        "answer": "States |+⟩, |−⟩, |1⟩; final P(1)=1. In matrix order the circuit is HZH."
+      },
+      {
+        "mode": "P",
+        "title": "A short gate interpreter",
+        "task": "Define X,Z,H,S as in these notes. Write apply_gates(psi,gates) that updates psi=U@psi in listed time order. Test [H,Z,H] and [H,S,H] on [1,0], asserting final probabilities [0,1] and [0.5,0.5]. Check norm after each gate.",
+        "hint": "Loop left to right through the list; do not reverse the list to mimic matrix notation.",
+        "answer": "Outputs |1⟩ and [(1+i)/2,(1−i)/2] respectively. Squared norm remains 1 at every step."
+      },
+      {
+        "mode": "E",
+        "title": "Rotate a state off the north pole",
+        "task": "Using Rᵧ(θ)=[[cos(θ/2),−sin(θ/2)],[sin(θ/2),cos(θ/2)]], calculate Rᵧ(π/3)|0⟩ and its Z probabilities.",
+        "hint": "Evaluate the sine and cosine at π/6.",
+        "answer": "Output (√3/2,1/2)ᵀ; Z probabilities [3/4,1/4]."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: ordering and phase",
+        "task": "Without notes explain why HZH|0⟩ means H first, Z second, H last. Compare Z|0⟩ with Z|+⟩ and explain why Z is not an ignorable global phase on every input.",
+        "hint": "A phase must multiply the entire state by one scalar to be global.",
+        "answer": "Z leaves |0⟩ unchanged but maps |+⟩ to orthogonal |−⟩. Its effect on a superposition is a relative sign, not an input-independent scalar multiple of identity."
+      },
+      {
+        "mode": "E",
+        "title": "A tunable interference experiment",
+        "task": "Start in |0⟩, apply H, then P(φ)=diag(1,exp(iφ)), then H. Derive final amplitudes and P(0),P(1) as functions of φ.",
+        "hint": "Add and subtract 1 and exp(iφ) before taking magnitudes.",
+        "answer": "Amplitudes (1+exp(iφ))/2 and (1−exp(iφ))/2. Probabilities cos²(φ/2) and sin²(φ/2), summing to one."
+      },
+      {
+        "mode": "E",
+        "title": "Gate order can change readout",
+        "task": "Start in |0⟩. Compare applying H then Rᵧ(π/2) with applying Rᵧ(π/2) then H, using the rotation matrix in these notes. Give final Z distributions.",
+        "hint": "Rᵧ(π/2)|+⟩=|1⟩, whereas H|+⟩=|0⟩.",
+        "answer": "First sequence outputs |1⟩ with distribution [0,1]. Second outputs |0⟩ with [1,0]. Order changes an observable result."
+      },
+      {
+        "mode": "M",
+        "title": "Undo a non-self-inverse circuit",
+        "task": "A circuit applies H, then S, then T. Write the time-ordered inverse sequence and the inverse matrix product. Explain why simply applying T,S,H fails in general.",
+        "hint": "Inversion reverses order and takes each dagger.",
+        "answer": "Apply T†, then S†, then H†=H; inverse product H S† T†. Since S and T are not self-inverse, replacing their daggers by themselves generally fails."
+      },
+      {
+        "mode": "P",
+        "title": "Sweep and verify interference",
+        "task": "For 17 equally spaced φ values from 0 to 2π inclusive, compute H@diag(1,exp(1j*φ))@H@[1,0]. Assert squared magnitudes agree with [cos²(φ/2),sin²(φ/2)] within 1e−12. Report probabilities at φ=0,π/2,π.",
+        "hint": "Use np.linspace and compare whole probability arrays.",
+        "answer": "At those phases the distributions are [1,0], [1/2,1/2], and [0,1]. Every grid point matches the analytic curve."
+      },
+      {
+        "mode": "E",
+        "title": "Prepare a specified pure qubit",
+        "task": "Give a time-ordered sequence using Rᵧ and R_z to prepare (√3|0⟩+i|1⟩)/2 from |0⟩, up to global phase. State that phase for your sequence.",
+        "hint": "First set amplitude magnitudes, then add relative phase.",
+        "answer": "Apply Rᵧ(π/3), then R_z(π/2). Output is exp(−iπ/4)(√3|0⟩+i|1⟩)/2, physically the requested state."
+      },
+      {
+        "mode": "P",
+        "title": "Verify a circuit and its inverse",
+        "task": "Set U=T@S@H with H,S,T defined above. For psi=[1,2j]/√5, compute Upsi and U.conj().T@(Upsi). Assert recovery within 1e−12 and unitarity of U. Also test the inverse on both computational basis states.",
+        "hint": "A single random state is a useful diagnostic; the basis checks establish the complete linear map in exact arithmetic.",
+        "answer": "U†U=I and every tested input is recovered numerically. A valid submission reports the maximum absolute recovery error and passing basis assertions; input-specific global-phase ambiguity is not needed because the inverse is exact."
+      },
+      {
+        "mode": "M",
+        "title": "Gate and measurement checkpoint",
+        "task": "Without notes start in |0⟩ and apply H, P(π/3)=diag(1,exp(iπ/3)), then H. Give final Z probabilities and expected Z score. Explain why measuring Z immediately after the first H would invalidate the coherent amplitude calculation for this circuit.",
+        "hint": "Use the interference formula and distinguish inserting a measurement from merely calculating probabilities.",
+        "answer": "Final probabilities [3/4,1/4] and Z mean 1/2. An actual intermediate measurement conditions onto |0⟩ or |1⟩, removing the superposition used in the interference derivation; the modified circuit gives a fair final Z result."
+      }
+    ]
+  },
+  {
+    "title": "Tensor products and multi-qubit ordering",
+    "lesson": "Prerequisites are classical bit labels, qubit gates, and matrix multiplication. A two-qubit system has a four-dimensional state space. Its computational basis is |00⟩,|01⟩,|10⟩,|11⟩ in this order. Throughout this course q₀ is the leftmost and most significant bit. For three qubits the order is |000⟩ through |111⟩, with integer index 4q₀+2q₁+q₂. Some software packages use different conventions; compare explicit basis strings rather than assuming a printed integer has the same interpretation everywhere.\n\nIf u=(u₀,u₁)ᵀ and v=(v₀,v₁)ᵀ, their tensor product is u⊗v=(u₀v₀,u₀v₁,u₁v₀,u₁v₁)ᵀ. This represents two independently prepared pure qubits, with the first factor belonging to q₀. It is not the vector obtained by stacking u and v. Dimensions multiply: two length-two vectors produce length four, and n qubits require 2ⁿ amplitudes in a general pure-state description. A measurement still returns one n-bit string per shot, not all of those amplitudes.\n\nA gate A on q₀ and B on q₁ acts as A⊗B. Applying X only to q₀ therefore means X⊗I, while applying X only to q₁ means I⊗X. The identity factors are essential. Tensor products distribute over sums and satisfy (A⊗B)(u⊗v)=(Au)⊗(Bv). NumPy implements them with `np.kron`. These properties let you predict simple circuit outputs without multiplying a full matrix, then use full arrays to check ordering.\n\nWorked example: start from |01⟩. Applying H to q₀ gives (H⊗I)|01⟩=(|01⟩+|11⟩)/√2, whose amplitude list is (0,1,0,1)/√2. Applying H to q₁ instead gives (I⊗H)|01⟩=(|00⟩−|01⟩)/√2. The different nonzero positions expose an ordering mistake immediately.\n\nFor a normalized two-qubit vector with amplitudes c_ab, joint Z probabilities are |c_ab|². The marginal probability for q₀=a is Σ_b|c_ab|²; for q₁=b it is Σ_a|c_ab|². After a positive-probability measurement of q₀=a, the remaining qubit's conditional vector is proportional to the row (c_a0,c_a1). Do not sum amplitudes over outcomes that were measured and then forgotten; mutually exclusive classical outcomes require a sum of probabilities.\n\nCNOT with q₀ as control maps |a,b⟩ to |a,a⊕b⟩. Its action on a superposition follows by linearity. With the opposite control, the map is |a,b⟩ to |a⊕b,b⟩ and its matrix is different. SWAP exchanges the two factors, mapping |a,b⟩ to |b,a⟩. Explicit truth tables are a useful audit before interpreting a circuit diagram.\n\nThis module introduces only product states and the mechanics needed to create more general states. The next module studies when a joint vector cannot be factored into separate qubit vectors. Until then, do not assume that every normalized four-component vector admits a factorization merely because the system contains two qubits.",
+    "reading": "Read [IBM Multiple Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/multiple-systems/introduction), tensor products, joint measurements, and independent operations. Its tensor-product conventions should be compared explicitly with the q₀-most-significant convention used here.",
+    "video": "V6",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Tensor product without stacking",
+        "task": "Compute |0⟩⊗|1⟩ and |1⟩⊗|0⟩ as length-four columns in order 00,01,10,11. Explain why they are different vectors.",
+        "hint": "Expand by the first factor's coordinates.",
+        "answer": "Columns are (0,1,0,0)ᵀ and (0,0,1,0)ᵀ. Exchanging tensor factors exchanges which named qubit contains the one."
+      },
+      {
+        "mode": "E",
+        "title": "A complex product state",
+        "task": "Compute u⊗v for u=(1,1)ᵀ/√2 and v=(1,i)ᵀ/√2. Check normalization and give the four Z probabilities.",
+        "hint": "Multiply each first-factor coordinate by the complete second vector.",
+        "answer": "State (1,i,1,i)ᵀ/2; squared norm 1 and probabilities [1/4,1/4,1/4,1/4]."
+      },
+      {
+        "mode": "E",
+        "title": "Local gate placement",
+        "task": "Starting from |01⟩, compute (X⊗I)|01⟩ and (I⊗X)|01⟩ for X=[[0,1],[1,0]].",
+        "hint": "The first tensor factor acts on q₀.",
+        "answer": "Outputs |11⟩ and |00⟩ respectively."
+      },
+      {
+        "mode": "E",
+        "title": "Three-qubit index bookkeeping",
+        "task": "With q₀ most significant, give indices of |100⟩,|010⟩,|001⟩. Starting at |000⟩, identify the resulting index after X acts only on q₁.",
+        "hint": "Index=4q₀+2q₁+q₂.",
+        "answer": "Indices 4,2,1; flipping q₁ produces |010⟩ at index 2."
+      },
+      {
+        "mode": "P",
+        "title": "Test a tensor-product identity",
+        "task": "Let A=H=[[1,1],[1,−1]]/√2, B=S=diag(1,i), u=[1,2j]/√5, and v=[√3,1]/2. Assert np.kron(A,B)@np.kron(u,v) equals np.kron(A@u,B@v) within 1e−12. Report the output norm.",
+        "hint": "Both constructions represent the same independent pair of operations.",
+        "answer": "Equality holds and the output norm is 1. Testing complex u catches accidental transpose or dtype mistakes."
+      },
+      {
+        "mode": "E",
+        "title": "Joint probabilities and marginals",
+        "task": "A normalized pure state has real amplitudes (1,√2,√3,2)ᵀ/√10 in order 00,01,10,11. Calculate the joint Z distribution and both one-qubit marginals.",
+        "hint": "Square the coordinates and sum rows or columns of the 2×2 table.",
+        "answer": "Joint [0.1,0.2,0.3,0.4]; q₀ marginal [0.3,0.7]; q₁ marginal [0.4,0.6]."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: name the tensor factors",
+        "task": "Without notes write |+⟩⊗|1⟩ as a length-four column and calculate the effect of X⊗I on it. Explain why an array's length alone does not determine the qubit-label convention.",
+        "hint": "|+⟩=(|0⟩+|1⟩)/√2 is unchanged by X.",
+        "answer": "Vector (0,1,0,1)ᵀ/√2, unchanged by X⊗I. Length four fixes dimension but not which factor is most significant; the basis order must also be specified."
+      },
+      {
+        "mode": "E",
+        "title": "Conditional state after a partial measurement",
+        "task": "Use psi=(1,√2,√3,2)ᵀ/√10. Measure q₀ in Z. Give each outcome's probability and the conditional normalized state of q₁.",
+        "hint": "Retain the appropriate pair of amplitudes and divide by its norm.",
+        "answer": "Outcome 0 has probability 3/10 and q₁ state (1,√2)ᵀ/√3. Outcome 1 has probability 7/10 and q₁ state (√3,2)ᵀ/√7."
+      },
+      {
+        "mode": "E",
+        "title": "Two CNOT orientations",
+        "task": "Write the basis-output list for C₀→₁:|a,b⟩↦|a,a⊕b⟩ and for C₁→₀:|a,b⟩↦|a⊕b,b⟩, in input order 00,01,10,11.",
+        "hint": "Evaluate the bit formulas separately rather than transposing the first list.",
+        "answer": "C₀→₁ outputs 00,01,11,10; C₁→₀ outputs 00,11,10,01."
+      },
+      {
+        "mode": "P",
+        "title": "Build and audit a controlled gate",
+        "task": "Build CNOT C₀→₁ by assigning its columns according to input index j=2a+b and output index 2a+(a XOR b). Assert C†C=I and C²=I. Apply it to (|00⟩+|10⟩)/√2 and report the output vector.",
+        "hint": "Allocate a 4×4 complex zero matrix before filling one unit entry per column.",
+        "answer": "Output (1,0,0,1)ᵀ/√2. Both matrix checks pass; indices 2 and 3 swap while 0 and 1 stay fixed."
+      },
+      {
+        "mode": "E",
+        "title": "SWAP as a permutation",
+        "task": "Give the 4×4 SWAP matrix in basis 00,01,10,11, and apply it to (1,i,2,2i)ᵀ/√10. Identify the product factors before and after the operation.",
+        "hint": "SWAP exchanges the middle two coordinates.",
+        "answer": "Matrix [[1,0,0,0],[0,0,1,0],[0,1,0,0],[0,0,0,1]]. Output (1,2,i,2i)ᵀ/√10; factors change from (1,2)/√5⊗(1,i)/√2 to the reversed order."
+      },
+      {
+        "mode": "M",
+        "title": "Simulated amplitude storage",
+        "task": "A simulator stores every amplitude as a 16-byte complex number. Ignoring all overhead, calculate memory for n=20 and n=30 qubits, in GiB where 1 GiB=2³⁰ bytes. Explain why this is a simulation cost rather than the number of bits returned by one measurement.",
+        "hint": "Multiply 2^n by 16 and convert powers of two.",
+        "answer": "n=20 needs 2²⁴ bytes=1/64 GiB; n=30 needs 2³⁴ bytes=16 GiB. One computational measurement returns n bits, not the entire stored amplitude table."
+      },
+      {
+        "mode": "P",
+        "title": "Marginals without amplitude interference",
+        "task": "For psi=[1,√2,√3,2]/√10, reshape abs(psi)**2 into a 2×2 array and compute row and column sums. Assert marginals [0.3,0.7] and [0.4,0.6]. Show that squaring row sums of psi would not give the correct marginal.",
+        "hint": "Outcomes with different measured bit values are mutually exclusive alternatives.",
+        "answer": "Correct marginals match the stated arrays. Squared first row amplitude sum is (1+√2)²/10, not 3/10; adding amplitudes would insert a spurious interference term."
+      },
+      {
+        "mode": "M",
+        "title": "Register ordering checkpoint",
+        "task": "Without notes start in |01⟩, apply H to q₀, then CNOT with q₀ control. Give the final four-component vector, joint Z probabilities, and both marginals.",
+        "hint": "After H the state is (|01⟩+|11⟩)/√2; apply CNOT to each ket.",
+        "answer": "Final state (|01⟩+|10⟩)/√2=(0,1,1,0)ᵀ/√2. Joint probabilities [0,1/2,1/2,0]; both marginals [1/2,1/2]."
+      }
+    ]
+  },
+  {
+    "title": "Entanglement and Bell states",
+    "lesson": "Prerequisites are tensor products, partial measurements, and single-qubit basis changes. A bipartite pure state is a product state if it can be written |u⟩⊗|v⟩ with normalized vectors for the two named subsystems. A pure state that has no such factorization is entangled. This is a property of the joint state, not a claim that either qubit individually carries a definite hidden value. Entanglement can occur for more than two systems, but the present module restricts calculations to two qubits.\n\nWrite a two-qubit pure vector as (a,b,c,d)ᵀ in the fixed basis 00,01,10,11. Arrange its coefficients into C=[[a,b],[c,d]]. A nonzero pure vector is a product exactly when C has rank one, or equivalently ad−bc=0. To see the forward direction, product coefficients have the form a=u₀v₀, b=u₀v₁, c=u₁v₀, d=u₁v₁, which make the determinant vanish. Conversely, a nonzero rank-one matrix factors into an outer product of two nonzero coordinate lists; after normalizing the factors and allocating an overall phase, this gives a product state. The criterion applies to pure vectors only. It must not be used on a list of classical probabilities or on a mixed-state matrix.\n\nThe four Bell states are Φ±=(|00⟩±|11⟩)/√2 and Ψ±=(|01⟩±|10⟩)/√2. They form an orthonormal basis of the joint four-dimensional space. Starting from |00⟩, H on q₀ followed by CNOT₀→₁ prepares Φ+. Its coefficient determinant is 1/2, so the state is entangled. A local unitary A⊗B maps every product u⊗v to Au⊗Bv; by applying its inverse, one sees that it also cannot turn an entangled pure state into a product. A gate coupling the qubits is needed to change this property.\n\nWorked example: measuring Φ+ in the Z basis gives 00 and 11 with probabilities 1/2 each. Conditional on q₀=0, q₁ is |0⟩; conditional on q₀=1, q₁ is |1⟩. Without that outcome information, q₁ has a fair Z distribution. Those classical correlations alone do not certify entanglement: an ordinary preparation that chooses |00⟩ or |11⟩ with equal probability has the same Z data. Measuring both qubits in X separates these cases. Φ+ yields correlated signs with certainty, while the classical preparation yields all four X outcomes equally often.\n\nNo-signalling is compatible with conditional correlations. If one party measures their qubit but does not communicate the result, the other party averages over all those possible results. A choice of remote measurement basis cannot be inferred merely from that party's local outcome distribution in the examples here. Conditioning on a selected remote result requires classical information; it is not instantaneous communication.\n\nKeep the distinction between coherent superposition and classical random preparation explicit. An entangled state is not merely a product state with unknown parameters, and a quantum superposition is not merely a probability table. The exercises use basis-dependent correlations, exact amplitudes, and local-gate checks to make those distinctions operational before later modules introduce density matrices and general mixed states.",
+    "reading": "Read [IBM Multiple Systems](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/multiple-systems/introduction), non-product states and measurement of subsystems. For subsequent applications see [IBM Basics of Quantum Information](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information).",
+    "video": "V6",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Prepare a Bell pair step by step",
+        "task": "Start in |00⟩. Apply H=[[1,1],[1,−1]]/√2 to q₀, then CNOT₀→₁ mapping |a,b⟩ to |a,a⊕b⟩. Write the state after each operation and the final computational probabilities.",
+        "hint": "Apply linearity to the two intermediate basis terms.",
+        "answer": "Intermediate (|00⟩+|10⟩)/√2; final Φ+=(|00⟩+|11⟩)/√2. Probabilities [1/2,0,0,1/2]."
+      },
+      {
+        "mode": "M",
+        "title": "A direct nonfactorization proof",
+        "task": "Suppose Φ+=(|00⟩+|11⟩)/√2 were (α|0⟩+β|1⟩)⊗(γ|0⟩+δ|1⟩). Equate all four coefficients and derive a contradiction.",
+        "hint": "Nonzero 00 and 11 coefficients force all four scalar factors nonzero.",
+        "answer": "αγ=βδ=1/√2 forces α,β,γ,δ≠0, but αδ=βγ=0 is then impossible. Therefore Φ+ is entangled."
+      },
+      {
+        "mode": "E",
+        "title": "Bell basis orthogonality",
+        "task": "Write Φ+,Φ−,Ψ+,Ψ− as columns in basis 00,01,10,11 and verify that each has norm one and every different pair has inner product zero.",
+        "hint": "Pairs in different parity subspaces have disjoint support; within a pair signs cancel.",
+        "answer": "Columns are (1,0,0,±1)/√2 and (0,1,±1,0)/√2. Norms are 1; each distinct overlap is zero, so they form an orthonormal basis of C⁴."
+      },
+      {
+        "mode": "E",
+        "title": "Product criterion in examples",
+        "task": "Use ad−bc to classify normalized vectors v=(1,1,1,1)ᵀ/2, w=(1,0,0,1)ᵀ/√2, and t=(1,i,2,2i)ᵀ/√10 as product or entangled. Factor each product state.",
+        "hint": "Reshape into a 2×2 coefficient matrix, not a density matrix.",
+        "answer": "Determinants 0,1/2,0 respectively. v=|+⟩⊗|+⟩; w is entangled; t=(1,2)ᵀ/√5⊗(1,i)ᵀ/√2."
+      },
+      {
+        "mode": "P",
+        "title": "Bell-state preparation and inverse",
+        "task": "Build B=CNOT₀→₁@np.kron(H,I). Apply B to all four computational basis columns and print the outputs. Assert B.conj().T maps each output back to its input, and that B is unitary.",
+        "hint": "The order is H on q₀ first, then CNOT.",
+        "answer": "Inputs 00,01,10,11 map to Φ+,Ψ+,Φ−,Ψ− respectively. All four inverse checks pass and B†B=I."
+      },
+      {
+        "mode": "E",
+        "title": "Conditional states of an entangled pair",
+        "task": "For Ψ−=(|01⟩−|10⟩)/√2, measure q₀ in Z. Give outcome probabilities and the conditional state of q₁ up to global phase. State the unconditioned Z distribution of q₁.",
+        "hint": "The two nonzero coefficients have opposite bit values.",
+        "answer": "Each q₀ outcome has probability 1/2. For q₀=0, q₁ is |1⟩; for q₀=1 it is −|0⟩, physically |0⟩. Unconditioned q₁ is fair in Z."
+      },
+      {
+        "mode": "M",
+        "title": "Retrieval: correlations are insufficient",
+        "task": "Without notes compare Z measurement of Φ+ with a preparation that chooses |00⟩ or |11⟩ with probability 1/2 each. Give both joint distributions and explain why these data alone cannot establish entanglement.",
+        "hint": "The two preparations differ in coherence, not in this probability table.",
+        "answer": "Both give [1/2,0,0,1/2]. The second preparation is a classical mixture of product states, so identical Z correlations do not prove the first preparation's entanglement."
+      },
+      {
+        "mode": "E",
+        "title": "Bell correlations in another basis",
+        "task": "Compute (H⊗H)Φ+ and hence the joint outcomes when both qubits of Φ+ are measured in X. Label outcomes ++,+−,−+,−− in that order.",
+        "hint": "Expand the tensor products or multiply the 4×4 matrix.",
+        "answer": "(H⊗H)Φ+=Φ+. X outcomes have probabilities [1/2,0,0,1/2]: their signs always agree."
+      },
+      {
+        "mode": "E",
+        "title": "Distinguish a classical mixture operationally",
+        "task": "A source chooses |00⟩ or |11⟩ independently with probability 1/2 each on every run. Both parties measure X. Compute the joint outcome distribution and E[S₀S₁] for scores Sⱼ=±1. Compare with Φ+.",
+        "hint": "For either chosen product state, each X result is fair and independent.",
+        "answer": "Mixture gives all four X outcomes probability 1/4 and correlation 0. Φ+ gives only ++ and −−, each 1/2, with correlation +1."
+      },
+      {
+        "mode": "M",
+        "title": "Local unitaries preserve pure-state entanglement",
+        "task": "Prove that a local unitary A⊗B cannot transform an entangled pure state into a product. Use the existence of the inverse rather than the determinant formula.",
+        "hint": "Apply A†⊗B† to a hypothetical product output.",
+        "answer": "If (A⊗B)|ψ⟩=u⊗v, then |ψ⟩=(A†u)⊗(B†v), a product, contradicting entanglement. The argument relies on both maps being invertible unitaries."
+      },
+      {
+        "mode": "P",
+        "title": "Inspect correlations for all Bell states",
+        "task": "For each Bell vector, compute E[Z⊗Z] and E[X⊗X] using np.vdot(psi,O@psi), with X=[[0,1],[1,0]] and Z=diag(1,−1). Assert the expectations are real to tolerance and report the two-sign label.",
+        "hint": "Each Bell state is an eigenvector of both product observables.",
+        "answer": "In order Φ+,Φ−,Ψ+,Ψ− the pairs are (+1,+1),(+1,−1),(−1,+1),(−1,−1). They distinguish all four Bell states jointly."
+      },
+      {
+        "mode": "E",
+        "title": "A partially entangled family",
+        "task": "For psi=cos(θ)|00⟩+sin(θ)|11⟩ with 0≤θ≤π/2, determine exactly which θ yield product states. For θ=π/6 give Z probabilities and both marginals.",
+        "hint": "The coefficient determinant is cosθ sinθ.",
+        "answer": "Product only at θ=0 or θ=π/2. At π/6 joint probabilities [3/4,0,0,1/4], with both marginals [3/4,1/4]; the nonzero determinant √3/4 shows entanglement."
+      },
+      {
+        "mode": "P",
+        "title": "No-signalling by explicit averaging",
+        "task": "Start in Φ+. Compare two remote choices on q₀: measure Z, or measure X. For each choice enumerate both outcomes, their probabilities, and conditional q₁ states. Compute q₁'s Z probabilities after averaging over remote results and assert [1/2,1/2] in both cases.",
+        "hint": "Z conditions q₁ onto |0⟩ or |1⟩; X conditions it onto |+⟩ or |−⟩.",
+        "answer": "Both remote outcomes have probability 1/2 in either basis. Averaging the Z-conditioned distributions or the X-conditioned distributions gives [1/2,1/2]. Conditional states differ, but q₁ alone cannot read the remote choice from Z data. For a remote Z measurement, outcomes0 and1 leave q1 in |0⟩ and |1⟩ respectively; for remote X outcomes+ and−, q1 is |+⟩ and |−⟩ respectively. Each branch has probability1/2."
+      },
+      {
+        "mode": "M",
+        "title": "Foundations synthesis checkpoint",
+        "task": "Without notes start from |00⟩, apply H on q₀, CNOT₀→₁, then Z on q₁. Name the final Bell state; give its joint Z probabilities and E[X⊗X]; explain why a local Z gate does not remove its entanglement.",
+        "hint": "Track the relative sign of the |11⟩ term.",
+        "answer": "Final state Φ−=(|00⟩−|11⟩)/√2. Z probabilities [1/2,0,0,1/2], X⊗X expectation −1. A local unitary changes correlations but preserves pure-state entanglement by the inverse argument."
+      }
+    ]
+  }
+]

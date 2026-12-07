@@ -1,0 +1,956 @@
+[
+  {
+    "title": "Circuits, universal gates, and compilation",
+    "lesson": "A circuit specifies a sequence of operations on named wires, not just a matrix with a convenient size. We use column vectors, basis order |q0 q1 …⟩ with q0 the most significant bit, and operator products acting from right to left. Thus a circuit that applies A and then B has matrix BA. A gate count counts individual operations; depth counts layers of operations that can occur simultaneously without sharing wires. These two resource measures answer different questions. Routing introduces additional operations when the hardware permits only certain two-qubit interactions.\n\nThe elementary gates used here are X=[[0,1],[1,0]], Z=diag(1,−1), H=(1/√2)[[1,1],[1,−1]], S=diag(1,i), and T=diag(1,exp(iπ/4)). Define Rz(θ)=diag(exp(−iθ/2),exp(iθ/2)) and Ry(θ)=[[cos(θ/2),−sin(θ/2)],[sin(θ/2),cos(θ/2)]]. CNOT with control a and target b maps the computational bits (a,b) to (a,a XOR b). Its extension to superpositions is linear. Applying a gate to a basis vector is a useful diagnostic, but a matrix equality must hold on every basis vector, hence on every superposition.\n\nGlobal phase deserves extra care in controlled circuits. U and exp(iφ)U describe the same isolated operation on pure states, but controlled-U and controlled-exp(iφ)U generally differ by a relative phase on the control. For example, −I has no observable effect on an isolated target; controlled-−I applies Z to its control. A compiler cannot silently discard phases before introducing controls unless it compensates for them.\n\nA universal gate family can approximate arbitrary unitary circuits to any specified positive accuracy, with resources that depend on the target and accuracy. Exact synthesis is a stronger requirement and is not guaranteed by approximation universality. Arbitrary single-qubit rotations together with an entangling two-qubit gate form a universal continuous family; H, T, and CNOT give a familiar discrete approximately universal family. The present exercises verify small identities rather than prove the full universality theorem. Single-qubit unitary decompositions may include a global phase and three rotations; specifying a rotation convention prevents sign mistakes.\n\nWorked example: HZH=X, so H on a target, followed by controlled-Z, followed by H on that target implements CNOT. Check this by writing controlled-Z=diag(1,1,1,−1). The target Hadamards turn the conditional Z into a conditional X. Another example is SWAP=CNOT(0→1) CNOT(1→0) CNOT(0→1); follow the two bits to prove it.\n\nWhen verifying a proposed implementation, record the ordered gates, wire ordering, allowed connections, and equality criterion. Exact equality, equality up to global phase, and agreement on one input are different claims. In numerical comparisons use an explicit tolerance, such as 10⁻¹² for these tiny ideal matrices. A dense statevector simulator is an educational reference, not an efficient classical implementation for arbitrarily many qubits.",
+    "reading": "[Preskill quantum-computation notes](https://preskill.caltech.edu/ph229/): Chapter 6, quantum circuits and universal gates; optionally Nielsen and Chuang, Chapter 4 (paid book).",
+    "video": "V20",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "A gate-order counterexample",
+        "task": "Starting from |0⟩, calculate XH|0⟩ and HX|0⟩. Give both vectors and decide whether their Z-basis measurement distributions distinguish them.",
+        "hint": "X exchanges amplitudes; H|1⟩=|−⟩.",
+        "answer": "XH|0⟩=(1,1)/√2=|+⟩, while HX|0⟩=(1,−1)/√2=|−⟩. Both Z distributions are (1/2,1/2); an X measurement distinguishes them."
+      },
+      {
+        "mode": "M",
+        "title": "Certifying a circuit identity",
+        "task": "Prove HZH=X by multiplying the specified 2×2 matrices. Explain why testing only input |0⟩ would not establish this operator equality.",
+        "hint": "The two columns describe the images of two independent basis vectors.",
+        "answer": "HZH has columns (0,1) and (1,0), hence equals X. Agreement only on |0⟩ fixes the first column and leaves the action on |1⟩ untested."
+      },
+      {
+        "mode": "P",
+        "title": "Construct controlled gates explicitly",
+        "task": "In NumPy build C(U)=kron(diag(1,0),I)+kron(diag(0,1),U). For U=X,Z,−I assert unitarity at atol=1e−12. Print C(−I) applied to |+⟩⊗|0⟩ and compare it with |−⟩⊗|0⟩.",
+        "hint": "Use np.kron and conjugate transpose; keep the control first.",
+        "answer": "C(X),C(Z),C(−I) are unitary. The requested output is (1,0,−1,0)/√2, exactly |−0⟩; assert np.allclose at the stated tolerance."
+      },
+      {
+        "mode": "E",
+        "title": "Relative phase from a controlled global phase",
+        "task": "Let U=I and V=iI. Compute C(U)|+0⟩ and C(V)|+0⟩. For each output find the control's Y expectation, using Y=[[0,−i],[i,0]].",
+        "hint": "The target remains |0⟩ while the control acquires a relative phase.",
+        "answer": "Outputs are |+0⟩ and (|00⟩+i|10⟩)/√2. Control Y expectations are 0 and 1, so controlled versions are distinguishable."
+      },
+      {
+        "mode": "M",
+        "title": "Three-CNOT swap proof",
+        "task": "Follow a general bit pair (a,b) through CNOT(0→1), CNOT(1→0), CNOT(0→1), in that time order. Explain why the resulting identity also holds for entangled inputs.",
+        "hint": "XOR is associative and a XOR a=0.",
+        "answer": "Pairs become (a,b⊕a), then (b,b⊕a), then (b,a). Agreement on the whole computational basis extends linearly, including when this register is entangled with another."
+      },
+      {
+        "mode": "E",
+        "title": "Width, gate count, and depth",
+        "task": "On four wires a circuit applies H0,H1,H2,H3, then CNOT(0→1) and CNOT(2→3), then Z1. Gates in each listed stage may run together. Give width, gate count, and minimum depth subject to these stage dependencies.",
+        "hint": "Disjoint-wire gates may share a layer.",
+        "answer": "Width 4, count 7, depth 3. Z1 must follow the first CNOT, so the three-layer dependency chain cannot be shortened."
+      },
+      {
+        "mode": "M",
+        "title": "Circuit checkpoint: phase and order",
+        "task": "Without notes, evaluate HXZ|0⟩ and explain why replacing −X with X inside a controlled gate changes the control's phase. State one input that detects the change.",
+        "hint": "Separate a state calculation from a controlled-operation calculation.",
+        "answer": "HXZ|0⟩=|−⟩. Controlled-−X differs by Z on the control; input |+0⟩ gives (|00⟩−|11⟩)/√2 instead of (|00⟩+|11⟩)/√2, distinguishable by X⊗X."
+      },
+      {
+        "mode": "P",
+        "title": "Verify a controlled-Z compilation",
+        "task": "Construct CNOT(0→1), CZ=diag(1,1,1,−1), and I⊗H in NumPy. Assert (I⊗H)CZ(I⊗H)=CNOT for the entire matrices at atol=1e−12. Also apply both circuits to (|00⟩+i|10⟩)/√2.",
+        "hint": "Matrix equality is stronger than one input-state check.",
+        "answer": "Both matrices are [[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]]. Both produce (|00⟩+i|11⟩)/√2."
+      },
+      {
+        "mode": "E",
+        "title": "Rotations and global phase",
+        "task": "Find φ such that T=exp(iφ)Rz(π/4). Use it to explain the extra single-qubit phase needed on the control when compiling controlled-T using controlled-Rz(π/4).",
+        "hint": "Match the first diagonal entry.",
+        "answer": "φ=π/8. Apply diag(1,exp(iπ/8)) to the control in addition to controlled-Rz(π/4); the scalar on the target branch becomes relative control phase."
+      },
+      {
+        "mode": "E",
+        "title": "Single-qubit state preparation",
+        "task": "Starting from |0⟩, find θ∈[0,π] and φ∈[0,2π) such that Rz(φ)Ry(θ)|0⟩ equals (√3|0⟩+i|1⟩)/2 up to global phase. State that phase.",
+        "hint": "Magnitudes determine θ; relative phase determines φ.",
+        "answer": "θ=π/3 and φ=π/2. The circuit gives exp(−iπ/4)(√3|0⟩+i|1⟩)/2."
+      },
+      {
+        "mode": "M",
+        "title": "What universality does not promise",
+        "task": "A programmer says “H, T, and CNOT are universal, so any real-valued rotation has an exact finite decomposition over them.” Explain the error using the number of finite gate strings and the number of single-qubit rotations.",
+        "hint": "Finite strings over a finite alphabet form a countable set.",
+        "answer": "Finite circuits are countable, while Rz(θ) for continuous θ contains uncountably many distinct operations even modulo phase. Approximate universality cannot imply finite exact synthesis for all angles."
+      },
+      {
+        "mode": "E",
+        "title": "Routing a remote interaction",
+        "task": "Three physical wires form a line 0—1—2 and begin with logical qubits A,B,C. Only adjacent CNOTs are native. Implement logical CNOT(A→C) while restoring the original placement using SWAP(0,1), CNOT(1→2), SWAP(0,1). Count native CNOTs using the three-CNOT SWAP decomposition.",
+        "hint": "Track logical labels, not just physical wire numbers.",
+        "answer": "The middle CNOT has logical A at wire1 and C at wire2. Restoring the swap returns A,B,C; native count is 3+1+3=7."
+      },
+      {
+        "mode": "M",
+        "title": "Uncomputation before reuse",
+        "task": "A reversible computation maps |x⟩|0⟩ to |x⟩|g(x)⟩. For x∈{0,1}, g(x)=x, apply it to |+⟩|0⟩. Compare measuring the first qubit in X before and after reversing the computation.",
+        "hint": "The workspace carries which-branch information.",
+        "answer": "The computed state is (|00⟩+|11⟩)/√2, giving X outcomes ± equally on the first qubit. Uncomputation returns |+0⟩ and X=+1 certainly. Simply ignoring workspace does not erase its correlations."
+      },
+      {
+        "mode": "M",
+        "title": "Compilation checkpoint: three distinct claims",
+        "task": "A candidate two-qubit implementation V satisfies V|00⟩=U|00⟩ but V|01⟩=−U|01⟩. Explain why this does not prove equality even up to global phase. Propose a full matrix test and a gate-resource report for a compiler.",
+        "hint": "The same global phase must work for every column.",
+        "answer": "The two nonzero columns require inconsistent phases +1 and −1. Test V†V≈I and V≈exp(iφ)U with one common φ, or exact equality when controls matter. Report native gate counts, depth, width, routing, and tolerance."
+      }
+    ]
+  },
+  {
+    "title": "Teleportation and superdense coding",
+    "lesson": "Entanglement is a resource shared between systems, not a way to send a message without communication. The standard shared pair is |Φ+⟩=(|00⟩+|11⟩)/√2. Teleportation transfers an unknown input state using one such pair, two classical bits sent from Alice to Bob, and local operations. The input state need not be known to Alice; in fact the protocol must work for every normalized α|0⟩+β|1⟩. This is a linear algebra statement about a channel, rather than a recipe for measuring and then reconstructing unknown amplitudes.\n\nUse the wire order (S,A,B): S is Alice's input, A is her half of the entangled pair, and B belongs to Bob. Start with |ψ⟩S⊗|Φ+⟩AB. Alice applies CNOT(S→A), then H on S, then measures S and A in the computational basis. Let the outcomes be s and a, in that order. Before correction, Bob's normalized conditional state is X^a Z^s|ψ⟩. Bob applies Z^s X^a, meaning X^a first and Z^s second, and obtains |ψ⟩. Reversing the correction order changes at most a branch-global sign, but writing one convention consistently makes derivations checkable.\n\nThe identity underlying the protocol is a sum over all four classical outcomes: after Alice's two gates, the joint state is (1/2)Σs,a |sa⟩⊗X^a Z^s|ψ⟩. Each outcome has probability 1/4, independent of α and β. For example, if the input is |+⟩ and Alice observes s=1,a=0, Bob has |−⟩; applying Z gives |+⟩. If Bob does not know the outcomes, he averages over four Pauli-related branches. That average is I/2 for every input, so it contains no readable information about Alice's state. Classical communication is essential.\n\nSuperdense coding uses the same entangled pair for a different task. Alice wishes to send a chosen classical pair (u,v). She applies X^v Z^u to A and physically sends A to Bob. Bob applies CNOT(A→B), then H on A, and measures both wires. The resulting bit string is (u,v). The four Pauli encodings produce an orthogonal Bell basis. One transmitted qubit can therefore convey two classical bits given a previously shared entangled pair, but the pair's distribution is an additional resource and is consumed by this protocol.\n\nNeither protocol clones an arbitrary state. Teleportation leaves Alice with measured classical outcomes, not a second coherent copy of |ψ⟩. More generally, a cloning unitary would have to preserve inner products; mapping |ψ⟩|0⟩ to |ψ⟩|ψ⟩ would square every overlap, which fails for nonorthogonal states. The operational boundaries matter as much as the circuit algebra.\n\nFor coding exercises, simulate all outcome branches exactly before sampling shots. Extracting amplitudes for a measured prefix is simple with the most-significant-bit convention: reshape an eight-entry state into shape (4,2), one row per Alice outcome. Row norms give probabilities; divide a nonzero row by its norm before applying Bob's correction. Check all four branches, including complex input amplitudes. A test on |0⟩ alone misses phase errors.\n\nFor the no-signalling calculation, represent a pure state by the outer-product matrix ρ=|ψ⟩⟨ψ|. An unknown classical choice between states is represented by the probability-weighted average of these matrices. A computational-basis outcome probability is the corresponding diagonal entry. This introduces only the mixture notation needed here; general density operators are developed later.\n\nFor the no-message calculation we need one preview of density matrices. A classical mixture of normalized vectors v_j with probabilities p_j is represented by ρ=sum_j p_j v_j v_j†. A normalized basis vector b has outcome probability b†ρb=sum_j p_j |b†v_j|², by averaging the Born probabilities. Thus ρ=I/2 means probability1/2 for either outcome of every orthonormal one-qubit basis. Module19 develops this representation in full.",
+    "reading": "[IBM: entanglement in action](https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/introduction): teleportation and superdense coding; optionally Nielsen and Chuang, Sections 1.3.7 and 2.3.",
+    "video": "V21",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Expand a three-wire teleportation input",
+        "task": "Let |ψ⟩=(√3|0⟩+i|1⟩)/2. Expand |ψ⟩S⊗|Φ+⟩AB in basis order SAB, listing its four nonzero amplitudes and their indices 0–7.",
+        "hint": "Pair terms are AB=00 and AB=11.",
+        "answer": "Indices0,3 have amplitude √3/(2√2); indices4,7 have amplitude i/(2√2). Squared magnitudes sum to1."
+      },
+      {
+        "mode": "M",
+        "title": "Derive the teleportation branch identity",
+        "task": "For symbolic α,β with |α|²+|β|²=1, apply CNOT(S→A) then H_S to (α|0⟩+β|1⟩)⊗|Φ+⟩. Group by Alice's outcome sa and list Bob's four unnormalized vectors.",
+        "hint": "Group terms with equal first two bits.",
+        "answer": "Rows sa=00,01,10,11 are (α,β)/2,(β,α)/2,(α,−β)/2,(−β,α)/2. These are (1/2)X^a Z^s|ψ⟩, each of norm1/2."
+      },
+      {
+        "mode": "E",
+        "title": "Correct a complex branch",
+        "task": "In the stated protocol Alice measures s=1,a=1 and |ψ⟩=(√3,i)/2. Find Bob's normalized state before correction and after Z X.",
+        "hint": "XZ maps (α,β) to (−β,α).",
+        "answer": "Before correction (−i,√3)/2. X then Z gives (√3,i)/2, recovering the exact input with this correction order."
+      },
+      {
+        "mode": "P",
+        "title": "Simulate every teleportation branch",
+        "task": "Build the 8×8 CNOT(S→A) by permuting basis indices and H⊗I⊗I with NumPy. For each input |0⟩,|1⟩,|+⟩,(|0⟩+i|1⟩)/√2, and (√3|0⟩+i|1⟩)/2, reshape the final vector to (4,2). Assert every branch probability is1/4 and corrected branch fidelity |⟨ψ|ψout⟩|² is1 to atol=1e−12.",
+        "hint": "For row index k, s=k//2 and a=k%2.",
+        "answer": "All20 branch probabilities equal1/4 and all20 fidelities equal1. Correct each normalized row with matrix_power(Z,s)@matrix_power(X,a); testing complex inputs catches conjugation or phase mistakes."
+      },
+      {
+        "mode": "M",
+        "title": "Why a missing message carries no signal",
+        "task": "For arbitrary normalized |ψ⟩, let ρ=|ψ⟩⟨ψ|. Compute (ρ+XρX+ZρZ+XZρZX)/4 by writing ρ=[[p,c],[c*,1−p]]. Explain the communication consequence.",
+        "hint": "Off-diagonal entries cancel; diagonal entries average.",
+        "answer": "The average is I/2. Bob's local statistics before learning Alice's classical results are independent of ψ, so teleportation cannot send information faster than its classical message."
+      },
+      {
+        "mode": "E",
+        "title": "Lost correction information",
+        "task": "Alice teleports |0⟩ but Bob receives only s, not a. Assuming Alice's four outcomes are equally likely, find Bob's state after he applies Z^s, averaging over a, and the probability that a Z measurement matches the input.",
+        "hint": "Unknown a leaves an equal mixture of |0⟩ and |1⟩.",
+        "answer": "State I/2 and matching probability1/2. The known phase-correction bit cannot replace the missing bit-flip correction."
+      },
+      {
+        "mode": "M",
+        "title": "Communication checkpoint",
+        "task": "Without notes, state teleportation's initial quantum resources, sent classical bits, Bob's correction for outcome sa=10, and why Alice does not retain a second coherent copy.",
+        "hint": "Distinguish shared entanglement from the transmitted message.",
+        "answer": "One arbitrary input and one shared Bell pair; two classical bits; correction Z when s=1,a=0. Alice's input participates in the Bell measurement and is not left in ψ."
+      },
+      {
+        "mode": "E",
+        "title": "Encode four classical messages",
+        "task": "Starting with |Φ+⟩AB, apply X_A^v Z_A^u for each uv=00,01,10,11. Write the four Bell states with the signs fixed by this gate order.",
+        "hint": "Apply Z first, then X on Alice's wire.",
+        "answer": "00:(|00⟩+|11⟩)/√2;01:(|10⟩+|01⟩)/√2;10:(|00⟩−|11⟩)/√2;11:(|10⟩−|01⟩)/√2. The final state differs by a global minus sign from another common Ψ− convention."
+      },
+      {
+        "mode": "P",
+        "title": "Decode superdense coding exhaustively",
+        "task": "In NumPy, encode each uv using (X^v Z^u)⊗I on Φ+, then apply CNOT(A→B) followed by H⊗I. Assert the probability of basis index2u+v is1 at atol=1e−12. Print the 4×4 table of output probabilities.",
+        "hint": "Decode the whole Bell basis, not only one message.",
+        "answer": "The probability table, with rows uv=00,01,10,11 and columns00,01,10,11, is the identity matrix."
+      },
+      {
+        "mode": "M",
+        "title": "Account for dense-coding resources",
+        "task": "Compare sending two classical bits directly with ideal dense coding. Count transmitted qubits, transmitted classical bits during the encoding round, and pre-shared ebits for dense coding. Explain why it does not establish that an isolated unentangled qubit carries two arbitrary classical bits.",
+        "hint": "State which resources were present before the message was selected.",
+        "answer": "Dense coding sends one qubit and zero additional classical bits during the round, consuming one pre-shared ebit. Distributing that pair was a prior resource; omitting it changes the task."
+      },
+      {
+        "mode": "E",
+        "title": "A corrupted shared pair",
+        "task": "Suppose the initial pair is Φ−=(|00⟩−|11⟩)/√2 but Alice and Bob use the Φ+ dense-coding protocol unchanged. Determine the decoded bits for every intended uv.",
+        "hint": "Φ−=Z_A Φ+ and Z changes the phase label.",
+        "answer": "Decoded bits are (u⊕1,v):00→10,01→11,10→00,11→01. A phase error on the resource becomes a predictable classical decoding error."
+      },
+      {
+        "mode": "M",
+        "title": "The no-cloning overlap contradiction",
+        "task": "Suppose a unitary clones both |0⟩ and |+⟩ using the same blank |0⟩: U|ψ0⟩=|ψψ⟩. Compare the inner product of the two inputs and of the proposed outputs and conclude.",
+        "hint": "A unitary preserves inner products exactly.",
+        "answer": "Input overlap⟨0|+⟩=1/√2; output overlap=(1/√2)²=1/2. They differ, so no such unitary exists. This does not forbid copying the orthogonal pair |0⟩,|1⟩."
+      },
+      {
+        "mode": "E",
+        "title": "Teleport an entangled subsystem",
+        "task": "Start with |Φ+⟩RS and an independent |Φ+⟩AB. Teleport S to B ideally using the stated corrections. State the final RB state and the probability that R and B have equal Z outcomes. Must Alice know R's amplitudes?",
+        "hint": "Teleportation implements the identity channel even when the input has a reference system.",
+        "answer": "RB is Φ+, with equal Z outcomes probability1. Alice need not know or access R; linearity of the branch identity preserves its correlations."
+      },
+      {
+        "mode": "M",
+        "title": "Protocol checkpoint: repair a misleading explanation",
+        "task": "A report says “Teleportation measures the amplitudes, sends them in two bits, and leaves Alice's original untouched.” Correct each of these three claims, and contrast the direction of communication in dense coding.",
+        "hint": "Two classical bits encode a correction label, not continuous amplitudes.",
+        "answer": "Alice measures a Bell-type outcome rather than learning α,β; two bits specify a Pauli correction; her original coherent state is consumed. Dense coding transmits a physical qubit after encoding two chosen classical bits into a shared pair."
+      }
+    ]
+  },
+  {
+    "title": "Query models, phase kickback, and hidden linear functions",
+    "lesson": "A query model separates access to an unknown function from the rest of the computation. For a Boolean function f:{0,1}ⁿ→{0,1}, the standard reversible query is Uf|x,b⟩=|x,b XOR f(x)⟩. The input x is retained so that the transformation is reversible even when f is many-to-one. One use of this unitary counts as one query. A classical comparison must use the corresponding function access, and any claimed speedup must specify whether it concerns queries, elementary gates, total time, or data loading.\n\nPrepare the target in |−⟩=(|0⟩−|1⟩)/√2. Because X|−⟩=−|−⟩, Uf acts as |x⟩|−⟩→(−1)^f(x)|x⟩|−⟩. This is phase kickback: a target eigenvalue becomes a relative phase between input branches. With target |+⟩ the eigenvalue is always +1, so this construction writes no useful phase. The target factors out afterward, permitting a phase-oracle description Of|x⟩=(−1)^f(x)|x⟩.\n\nThe n-qubit Hadamard transform has entries ⟨y|H⊗n|x⟩=(−1)^(x·y)/√N, where N=2ⁿ and x·y is the mod-two inner product. Starting in |0ⁿ⟩, applying H⊗n, then Of, then H⊗n gives amplitude A(y)=N⁻¹Σx(−1)^(f(x)+x·y). This sum is a discrete interference calculation. Measuring does not reveal the whole function table; it samples one y according to |A(y)|².\n\nDeutsch's one-bit problem asks whether f(0)=f(1). The final bit equals f(0) XOR f(1) with certainty in the ideal circuit. The Deutsch–Jozsa problem extends the setting with a promise: f is either constant or balanced, meaning exactly half its inputs give one. For a constant function A(0ⁿ)=±1; for a balanced function A(0ⁿ)=0. One ideal quantum query therefore distinguishes the promised cases. A function violating the promise need not produce either conclusion reliably. For deterministic exact classical algorithms, a worst-case balanced/constant decision needs N/2+1 queries; randomized bounded-error algorithms have a different comparison.\n\nBernstein–Vazirani uses another promise, f(x)=s·x XOR b, with unknown n-bit s and unknown bit b. Substituting into A(y) shows A(y)=(−1)^b if y=s and zero otherwise. The result reveals s, while b appears only as a global phase. Worked example: for n=3, s=101,b=1, the final state is −|101⟩. Its measurement is 101 with certainty, but this phase-only experiment cannot distinguish b=0 from b=1.\n\nA useful habit is to write a promise, access rule, output requirement, and cost model before drawing the circuit. Small dense-matrix simulations verify interference but explicitly enumerate exponentially many amplitudes. They demonstrate correctness, not a scalable classical speed advantage. When the oracle is constructed from a known secret for teaching, that construction is an input generator, not evidence that searching an arbitrary real dataset is free.\n\nKeep a written account of the promise in every calculation.",
+    "reading": "[IBM Fundamentals of Quantum Algorithms](https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms): quantum query algorithms, Deutsch–Jozsa, and Bernstein–Vazirani. Use the mathematical discussion; SDK execution is optional.",
+    "video": "V2",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "A reversible query permutation",
+        "task": "For f(x0x1)=x0 XOR x1, list Uf on all basis inputs |x0x1b⟩ with b=0. State its action for b=1 and explain why applying Uf twice is identity.",
+        "hint": "XOR the same bit twice to undo it.",
+        "answer": "|000⟩→|000⟩,|010⟩→|011⟩,|100⟩→|101⟩,|110⟩→|110⟩. For b=1 the target toggles exactly for x=01,10. Uf²=I because b⊕f(x)⊕f(x)=b."
+      },
+      {
+        "mode": "M",
+        "title": "Derive phase kickback",
+        "task": "Starting from |x⟩(|0⟩−|1⟩)/√2, apply Uf explicitly for f(x)=0 and f(x)=1. Then extend the result to Σx αx|x⟩.",
+        "hint": "Keep the target state rather than treating f(x) as a measured value.",
+        "answer": "The two cases give |x⟩|−⟩ and −|x⟩|−⟩. Linearity gives Σx αx(−1)^f(x)|x⟩⊗|−⟩, so the target separates and relative input phases remain."
+      },
+      {
+        "mode": "E",
+        "title": "A wrong target preparation",
+        "task": "Repeat the kickback calculation with target |+⟩. After H⊗n, Uf, and H⊗n on an initially zero input register, what input outcome occurs for any f?",
+        "hint": "X|+⟩=|+⟩.",
+        "answer": "Uf leaves every input amplitude unchanged; the final input is |0ⁿ⟩ with certainty for every f. This circuit cannot distinguish the functions."
+      },
+      {
+        "mode": "E",
+        "title": "Deutsch's four truth tables",
+        "task": "For one-bit f with truth table (f(0),f(1)) in {00,01,10,11}, calculate the final input state H Of H|0⟩ including its sign.",
+        "hint": "The state after Of is ((−1)^f(0),(−1)^f(1))/√2.",
+        "answer": "Tables00,01,10,11 give |0⟩,|1⟩,−|1⟩,−|0⟩, respectively. Measurement gives the XOR of the two table values."
+      },
+      {
+        "mode": "P",
+        "title": "Enumerate the Deutsch–Jozsa promise",
+        "task": "For n=3, enumerate all256 Boolean truth tables in NumPy. For each build phases (−1)^f and compute H⊗3 times phases/√8. Assert both constant tables give P(000)=1 and all70 balanced tables give P(000)=0 at atol=1e−12. Record the number of other tables.",
+        "hint": "There are choose(8,4)=70 balanced tables.",
+        "answer": "Counts are2 constant,70 balanced,184 outside the promise. P(000)=(1−2w/8)² where w is the number of ones, which verifies all promised cases."
+      },
+      {
+        "mode": "M",
+        "title": "Classical exact-query comparison",
+        "task": "For a promised constant-or-balanced Boolean function on n=4 bits, prove that9 classical queries suffice for certainty and that8 distinct queries may not suffice.",
+        "hint": "An adversary can return the same value for the first8 inputs.",
+        "answer": "Nine identical replies force constant; any differing replies establish balanced under the promise. Eight equal replies remain compatible with both a constant table and a balanced table whose other8 entries differ."
+      },
+      {
+        "mode": "M",
+        "title": "Oracle checkpoint: interpretation",
+        "task": "Without notes, state Uf, derive the phase factor for target |−⟩, and explain why “one query reads every f(x)” is an incorrect description of Deutsch–Jozsa.",
+        "hint": "Distinguish coherent access from measured information.",
+        "answer": "Uf retains x and XORs f(x) into a target; kickback supplies (−1)^f(x). Interference extracts a promised property, while a final measurement yields a limited outcome rather than the entire truth table."
+      },
+      {
+        "mode": "E",
+        "title": "An outside-promise truth table",
+        "task": "For n=3 let f(000)=f(001)=1 and f=0 elsewhere. Compute A(000) and P(000) after the Deutsch–Jozsa circuit. Is a zero outcome proof that f is constant?",
+        "hint": "Six phases are +1 and two are −1.",
+        "answer": "A(000)=(6−2)/8=1/2 and P=1/4. The function is outside the promise; observing zero does not establish constancy without the promise."
+      },
+      {
+        "mode": "M",
+        "title": "Walsh cancellation proof",
+        "task": "Prove Σx∈{0,1}ⁿ(−1)^(t·x)=2ⁿ when t=0 and0 otherwise. For t≠0, explicitly pair terms using a bit j with tj=1.",
+        "hint": "Pair x with x⊕ej.",
+        "answer": "For t=0 every term is1. Otherwise paired terms have opposite signs because t·(x⊕ej)=t·x⊕1, so their sum is0. This proves the needed Hadamard interference identity."
+      },
+      {
+        "mode": "E",
+        "title": "Recover a hidden affine string",
+        "task": "Let f(x0x1x2)=x0 XOR x2 XOR1. Calculate all nonzero amplitudes after H⊗3 Of H⊗3|000⟩ and identify what cannot be learned from its computational-basis measurement.",
+        "hint": "Substitute s=101,b=1 into the Walsh sum.",
+        "answer": "Only amplitude at101 is nonzero, equal−1. Measurement recovers s=101 certainly but gives no information about the offset b."
+      },
+      {
+        "mode": "P",
+        "title": "Test every affine oracle",
+        "task": "For n=4, enumerate all16 strings s and both offsets b. Construct f(x)=parity(s AND x) XOR b using integer bit counts, apply the dense Hadamard circuit, and assert the resulting vector equals (−1)^b times basis vector s at atol=1e−12.",
+        "hint": "np.kron repeatedly builds H⊗4; keep integer index and bitstring conventions aligned.",
+        "answer": "All32 tests pass; the output probabilities are one-hot at s. Computing the truth tables on a classical machine is part of this tiny verification, not the quantum oracle-cost claim."
+      },
+      {
+        "mode": "E",
+        "title": "Classical learning with an unknown offset",
+        "task": "For f(x)=s·x XOR b on n bits, give a deterministic classical procedure using n+1 queries that recovers both s and b. Apply it when f(000)=1,f(100)=0,f(010)=1,f(001)=0.",
+        "hint": "Query zero and each unit vector.",
+        "answer": "b=f(0); sj=f(ej)⊕b. The data give b=1,s=101. This procedure recovers the offset as well, unlike the phase-only BV output."
+      },
+      {
+        "mode": "M",
+        "title": "Count oracle construction honestly",
+        "task": "A teaching simulator is handed a known4-bit secret s, constructs a16-entry truth table, and runs BV. List which operations are charged in the abstract query model and which costs a real implementation must additionally account for.",
+        "hint": "State clearly what has been assumed available.",
+        "answer": "The model charges one Uf call plus ordinary circuit gates. Real cost includes implementing coherent f, loading or generating data, ancillas, error correction if required, and measurement. Enumerating a simulator truth table is not free scalable access."
+      },
+      {
+        "mode": "M",
+        "title": "Query-algorithm checkpoint",
+        "task": "Without notes, distinguish the promises and measured outputs of Deutsch–Jozsa and Bernstein–Vazirani. For n=2,f(x)=x0 XOR1 calculate P(00) and the BV output. State whether the two algorithms' conclusions conflict.",
+        "hint": "This function is both balanced and affine.",
+        "answer": "DJ promises constant/balanced and tests whether output is00; BV promises affine and outputs s. Here P(00)=0 and BV outputs10; these are compatible conclusions about the same function."
+      }
+    ]
+  },
+  {
+    "title": "Simon’s algorithm and hidden-subgroup reasoning",
+    "lesson": "Simon's problem makes a structured promise about a black-box function f:{0,1}ⁿ→{0,1}ᵐ. There is a nonzero secret string s such that f(x)=f(y) exactly when y=x or y=x XOR s. Every value in the image therefore has precisely two preimages. The oracle is Uf|x,z⟩=|x,z XOR f(x)⟩, using an m-bit target; the XOR is bitwise. This is a promise problem, not an algorithm for finding arbitrary coincidences in an unrestricted table. Some formulations also allow s=0 and injective functions; our exercises explicitly use nonzero s unless stated otherwise.\n\nBegin with |0ⁿ⟩|0ᵐ⟩, apply H on every input wire, and query f. The joint state becomes 2^(−n/2)Σx|x⟩|f(x)⟩. If the output register is measured and a particular value is observed, the input collapses to a normalized pair state (|x⟩+|x XOR s⟩)/√2. Measuring the output is a convenient analysis device; ignoring it gives the same final input-outcome statistics. It is not valid to assume that the full input register remains a pure uniform superposition after discarding its correlated partner.\n\nApplying H⊗n to the pair gives amplitude at y proportional to (−1)^(x·y)[1+(−1)^(s·y)]. Here all dot products and equations are over the two-element field GF(2), so addition is XOR and 1+1=0 in an equation. If s·y=1, the amplitudes cancel. If s·y=0, they add. Thus one run returns a uniformly random vector y satisfying s·y=0, independent of which output value was measured. It does not generally return s itself.\n\nCollect independent runs and solve the resulting homogeneous equations over GF(2). With nonzero s, the space of allowed y has dimension n−1. When the sampled rows span that space, their nullspace is {0,s}, and the promise selects its unique nonzero member. Samples can be zero or repeat previous rows, so n−1 runs do not guarantee sufficient rank. Independence of samples is a probabilistic statement, not an assertion that the vectors will be linearly independent. Additional samples increase the success probability.\n\nWorked example: take n=3 and s=101. The equation y0 XOR y2=0 permits y=000,010,101,111, each with probability1/4. Observing y=101 and y=010 gives s0=s2 and s1=0, leaving the nonzero solution101. Repeating y=101 twice leaves too little information. Ordinary real-valued Gaussian elimination is the wrong algebra: row addition must be XOR, and pivots are either zero or one.\n\nThis is an introductory example of a hidden-subgroup problem. The domain is the additive group of bit strings under XOR; the hidden subgroup is {0,s}, and f is constant on its cosets and distinct between them. The Hadamard transform is the Fourier transform of this group. That interpretation explains the orthogonality equations, but it does not imply that every hidden-subgroup problem has an efficient quantum solution. Oracle assumptions, the underlying group, measurement design, and classical postprocessing all matter.",
+    "reading": "[IBM Fundamentals of Quantum Algorithms](https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms): Simon’s algorithm; [Preskill algorithm notes](https://www.preskill.caltech.edu/ph219/chap6_20_6A_2022.pdf): hidden-subgroup discussion.",
+    "video": "V2",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Enumerate Simon pairs",
+        "task": "For n=3 and s=101, list the four unordered pairs {x,x XOR s}. Define f(x) as the smaller integer in its pair, encoded with3 bits, and list f(000) through f(111).",
+        "hint": "XOR with binary101 toggles the first and last bits.",
+        "answer": "Pairs {000,101},{001,100},{010,111},{011,110}; table values in integer order are[0,1,2,3,1,0,3,2]. Equal outputs occur exactly within these pairs."
+      },
+      {
+        "mode": "M",
+        "title": "Check the full Simon promise",
+        "task": "A function on3 bits has table [0,0,1,1,2,2,3,3] in ascending input order. Find a nonzero s that satisfies the Simon promise and explain why checking only f(000)=f(s) is insufficient in general.",
+        "hint": "Examine every collision class.",
+        "answer": "s=001; each equal-output class is {x,x⊕001}. One equality alone does not exclude other collisions, missing paired equalities, or larger output classes."
+      },
+      {
+        "mode": "E",
+        "title": "Normalize an observed pair",
+        "task": "Using f(x)=min(x,x XOR101), measure output value010 after the uniform-query step. Give the normalized input state and the probability of this output outcome.",
+        "hint": "Which two inputs map to integer2?",
+        "answer": "Inputs010 and111; state (|010⟩+|111⟩)/√2. Their original squared amplitudes sum to2/8=1/4."
+      },
+      {
+        "mode": "M",
+        "title": "Derive the orthogonality condition",
+        "task": "Apply H⊗n to (|x⟩+|x XOR s⟩)/√2 and derive its amplitude at y. Show that every y with s·y=1 has zero probability.",
+        "hint": "Factor out (−1)^(x·y).",
+        "answer": "Amplitude is (−1)^(x·y)[1+(−1)^(s·y)]/√(2·2ⁿ). It vanishes when s·y=1; when s·y=0 its squared magnitude is2/2ⁿ."
+      },
+      {
+        "mode": "P",
+        "title": "Verify a Simon distribution from the joint state",
+        "task": "For n=m=3,s=101,f(x)=min(x,x XOR s), create a length64 state with amplitudes1/√8 at index8*x+f(x). Apply H⊗3 to the input register and identity to the output, then sum squared amplitudes over output. Assert probabilities1/4 at y=000,010,101,111 and0 elsewhere at atol=1e−12.",
+        "hint": "Reshape the vector to(8,8), multiply H⊗3 on the left, and sum abs(state)**2 across axis1.",
+        "answer": "The input marginal is[1/4,0,1/4,0,0,1/4,0,1/4]. No output measurement is needed for this distribution."
+      },
+      {
+        "mode": "E",
+        "title": "Solve two binary equations",
+        "task": "A Simon experiment with n=3 and nonzero secret returns y=101 and y=010. Write the two equations for s and find every solution, then apply the promise.",
+        "hint": "Use XOR equations, not ordinary integer sums.",
+        "answer": "Equations s0⊕s2=0 and s1=0 give s=000 or101. The nonzero promise selects101."
+      },
+      {
+        "mode": "M",
+        "title": "Simon checkpoint: sample versus secret",
+        "task": "Without notes, explain why output y=000 is legal and uninformative. For n=3,s=101 list the legal outcomes and state the probability that a single run returns the secret itself.",
+        "hint": "Legal outcomes obey y·s=0, which need not hold for s itself in general.",
+        "answer": "Zero satisfies every homogeneous equation. Here legal outcomes are000,010,101,111, each1/4, so P(y=s)=1/4. For a secret with odd Hamming weight, s·s=1 and y=s is impossible."
+      },
+      {
+        "mode": "E",
+        "title": "A secret that cannot be observed directly",
+        "task": "For n=3,s=111, list all y satisfying s·y=0 and explain why waiting until the measured bitstring equals s cannot recover this secret.",
+        "hint": "Allowed strings have even Hamming weight.",
+        "answer": "Legal outputs000,011,101,110, each1/4. The string111 has odd weight and probability0; the secret must be inferred from equations."
+      },
+      {
+        "mode": "P",
+        "title": "Exhaustive binary nullspace recovery",
+        "task": "Write a Python function candidates(rows,n) that enumerates integers1 through2ⁿ−1 and retains those with even bit_count(row & s) for every row. Test rows[0b101,0b010],n=3 and rows[0b101],n=3. Report complexity and why enumeration is only a small-instance reference.",
+        "hint": "Exclude zero explicitly because the task promises a nonzero secret.",
+        "answer": "First returns[0b101]; second returns[0b010,0b101,0b111]. Work grows as O(2ⁿ times number_of_rows times bit-operation cost); scalable postprocessing uses GF(2) elimination."
+      },
+      {
+        "mode": "E",
+        "title": "Repeated samples do not increase rank",
+        "task": "For n=4 suppose measured rows are1100,0011,1111,1100. Compute their GF(2) rank and the dimension of their nullspace. How many nonzero candidates remain?",
+        "hint": "The third row is the XOR of the first two.",
+        "answer": "Rank2, nullity4−2=2, so the nullspace has4 vectors and3 nonzero candidates. Four shots need not yield four independent equations."
+      },
+      {
+        "mode": "M",
+        "title": "Why output measurement is optional",
+        "task": "Explain why measuring or ignoring the output register after the oracle gives the same input measurement distribution after H⊗n. Use the orthogonality of distinct computational output labels, without assuming the input remains pure.",
+        "hint": "Sum probabilities for distinguishable output labels; cross terms between different labels vanish.",
+        "answer": "Tracing out the output produces a mixture of pair states, weighted by their outcome probabilities. Each pair produces the same legal-y distribution, so measuring and forgetting the output or never measuring it gives the same input statistics."
+      },
+      {
+        "mode": "E",
+        "title": "Two-run rank probability",
+        "task": "For n=3 and any nonzero Simon secret, the legal-y space has four vectors and dimension2. Two independent runs are uniform in that space. Calculate the probability that the two rows have rank2.",
+        "hint": "The first row must be nonzero; the second must lie outside its two-element span.",
+        "answer": "Probability(3/4)(2/4)=3/8. Thus exactly n−1=2 samples do not guarantee recovery."
+      },
+      {
+        "mode": "E",
+        "title": "Cosets as a partition",
+        "task": "Let G={0,1}³ under XOR and H={000,101}. Show H is a subgroup, list its four cosets, and explain how the function min(x,x XOR101) labels those cosets.",
+        "hint": "A coset is x⊕H.",
+        "answer": "H contains the identity and is closed under XOR, with each element self-inverse. Cosets are the four pairs in the first exercise. The function is constant inside a coset and distinct across cosets, matching the hidden-subgroup promise."
+      },
+      {
+        "mode": "M",
+        "title": "Hidden-structure checkpoint",
+        "task": "Without notes, a Simon run on4 bits yields independent rows1001,0110,0011. Solve for the nonzero secret and state which assumption makes it unique. Explain why this algorithm is not an efficient solver for every hidden-subgroup problem.",
+        "hint": "Equations enforce s0=s3, s1=s2, and s2=s3.",
+        "answer": "All bits are equal, giving0000 or1111; the nonzero promise selects1111. The rows have rank3. Efficiency here exploits the XOR group's Fourier transform and binary linear equations; other groups can require different or difficult measurements/postprocessing."
+      }
+    ]
+  },
+  {
+    "title": "Grover search and amplitude amplification",
+    "lesson": "Unstructured search assumes access to a predicate f on N candidate labels. A marked label has f(x)=1. The phase oracle is Of|x⟩=(−1)^f(x)|x⟩. The task is to output a marked label with high probability, not to recover the full truth table. A useful comparison charges both classical and quantum algorithms for the same predicate access. A circuit constructed from a known marked string is a small correctness demonstration; useful applications require a coherent verifier for a condition, not a secretly preloaded answer.\n\nLet M be the number of marked labels, with 0<M<N, and prepare |s⟩=N^(−1/2)Σx|x⟩. Define |g⟩ as the normalized uniform superposition of marked labels and |b⟩ similarly over unmarked labels. Then |s⟩=sin(θ)|g⟩+cos(θ)|b⟩, where sin²θ=M/N and θ∈(0,π/2). The oracle changes the sign of the good component. The diffusion operator D=2|s⟩⟨s|−I reflects about |s⟩. Our Grover iterate is G=D Of: apply the oracle first and diffusion second.\n\nThese two reflections rotate the state inside the two-dimensional span of |g⟩ and |b⟩. After k iterations, the marked probability is sin²((2k+1)θ). Initially k=0, so success is M/N. An iteration count close to π/(4θ)−1/2 brings the state near the good axis. Round by comparing neighboring nonnegative integers; the familiar π√(N/M)/4 estimate is an approximation useful when M/N is small. Continuing past a good stopping point rotates away again. More iterations do not monotonically improve the answer.\n\nWorked example: N=4,M=1 gives θ=π/6. After one iteration the success probability is sin²(π/2)=1, but after two it returns to sin²(5π/6)=1/4. At the amplitude level, start with four entries1/2. Marking one makes it−1/2, so the mean amplitude is1/4. Diffusion maps every amplitude a to2 mean−a, producing1 on the marked entry and0 on the others. This is reflection of amplitudes, not averaging probabilities.\n\nAmplitude amplification generalizes the same geometry. If a known preparation unitary A produces success probability p, one reflection is about A|0⟩ and the other marks success. The reflection about the prepared state can be written A(2|0⟩⟨0|−I)A†. The inverse preparation and coherent marking must actually be available. The resulting query scaling can improve small success probability from repeated classical sampling's O(1/p) attempts to O(1/√p) coherent iterations under those access assumptions.\n\nThis module treats ideal finite-dimensional operations. Unknown M, noise, synthesis errors, and oracle implementation change practical stopping rules and total resources. If M=0, no algorithm can output a marked item; if M=N, every output is already good. State preparation, verification of the measured candidate, ancilla cleanup, and elementary gate costs belong in an end-to-end report. Dense NumPy matrices provide a transparent check on a small search space but use classical memory proportional to that space.",
+    "reading": "[IBM: Grover’s algorithm](https://quantum.cloud.ibm.com/learning/en/modules/computer-science/grovers): mathematical introduction and oracle construction; [Preskill algorithm notes](https://www.preskill.caltech.edu/ph219/chap6_20_6A_2022.pdf): quantum searching.",
+    "video": "V22",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "One marked item among four",
+        "task": "Start with amplitudes(1,1,1,1)/2 in basis00,01,10,11 and mark10 by a phase flip. Calculate the mean amplitude after the oracle and all amplitudes after D=2|s⟩⟨s|−I.",
+        "hint": "Diffusion sends a_j to2 mean(a)−a_j.",
+        "answer": "Oracle amplitudes(1,1,−1,1)/2, mean1/4; diffusion gives(0,0,1,0). One iteration succeeds certainly."
+      },
+      {
+        "mode": "M",
+        "title": "Verify the diffusion reflection",
+        "task": "For normalized |s⟩ prove D†=D and D²=I for D=2|s⟩⟨s|−I. State its eigenvalues along s and on vectors orthogonal to s.",
+        "hint": "The projector P=|s⟩⟨s| satisfies P²=P.",
+        "answer": "D†=D and D²=4P²−4P+I=I. Ds=s; Dv=−v if ⟨s|v⟩=0, so it is a unitary reflection."
+      },
+      {
+        "mode": "E",
+        "title": "Identify the search angle",
+        "task": "For N=16,M=4 find θ∈(0,π/2), the initial success probability, and success after one Grover iteration.",
+        "hint": "sin²θ=M/N.",
+        "answer": "θ=π/6, initial success1/4, one-iteration success sin²(3θ)=1."
+      },
+      {
+        "mode": "E",
+        "title": "Derive the two-dimensional iterate",
+        "task": "In ordered basis(|g⟩,|b⟩), write Of and D when |s⟩=(sinθ,cosθ). Multiply G=D Of and show G|s⟩=(sin3θ,cos3θ).",
+        "hint": "Expand the projector and use double-angle identities.",
+        "answer": "Of=diag(−1,1); D=[[−cos2θ,sin2θ],[sin2θ,cos2θ]]; G=[[cos2θ,sin2θ],[−sin2θ,cos2θ]]. Multiplication gives the stated triple-angle vector."
+      },
+      {
+        "mode": "P",
+        "title": "Check a complete eight-item search",
+        "task": "For N=8 mark index5. Build Of as diagonal ±1 and D=2ones((8,8))/8−I. Starting uniformly, compute success for k=0,1,2,3 and compare every value with sin²((2k+1)arcsin(1/√8)) at atol=1e−12.",
+        "hint": "Apply G=D@Of repeatedly and read abs(state[5])**2.",
+        "answer": "Probabilities are1/8,25/32,121/128,169/512. The peak among these is k=2, after which the success probability falls."
+      },
+      {
+        "mode": "E",
+        "title": "Overshooting a perfect answer",
+        "task": "For N=4,M=1 calculate success after k=0,1,2,3 Grover iterations. Explain why a rule that runs until “more confidence has accumulated” is wrong for this coherent iteration.",
+        "hint": "Use θ=π/6; amplitudes rotate rather than accumulate evidence.",
+        "answer": "Success values1/4,1,1/4,1/4. The state evolution is periodic and can move away from a marked state; repeated coherent steps are not repeated independent measurements."
+      },
+      {
+        "mode": "M",
+        "title": "Search checkpoint: what is being reflected",
+        "task": "Without notes, write Of,D,G with the conventions of this module and explain why applying reflection to probabilities instead of amplitudes is incorrect. Give N=4,M=1 as a numerical check.",
+        "hint": "Negative amplitudes drive interference, but probabilities cannot be negative.",
+        "answer": "Of flips marked amplitudes; D=2|s⟩⟨s|−I; G=D Of. The oracle leaves all probabilities1/4 unchanged, yet changes one amplitude to−1/2; reflecting amplitudes produces certain success. Probability averaging would miss this."
+      },
+      {
+        "mode": "P",
+        "title": "Search a predicate rather than a stored answer",
+        "task": "For3-bit x define f(x)=1 exactly when x0=1 and x1=0, with x2 unrestricted. Construct the diagonal oracle from that predicate, run one Grover iteration from uniform, and assert support only on100 and101 with probabilities1/2 each.",
+        "hint": "There are two marked states among eight.",
+        "answer": "M/N=1/4; one iteration produces (|100⟩+|101⟩)/√2. Assert zero probabilities elsewhere and normalization at atol=1e−12; the predicate, not a selected answer, defines the oracle."
+      },
+      {
+        "mode": "E",
+        "title": "A general prepared-state reflection",
+        "task": "Let |ψ⟩=(1/2,√3/2), mark basis state|0⟩, and use Dψ=2|ψ⟩⟨ψ|−I rather than uniform diffusion. Compute Dψ diag(−1,1)|ψ⟩.",
+        "hint": "This is amplitude amplification with initial success1/4.",
+        "answer": "Dψ=[[-1/2,√3/2],[√3/2,1/2]] and the output is(1,0). Reflection about the actual prepared state gives success1."
+      },
+      {
+        "mode": "M",
+        "title": "Build a reflection from preparation",
+        "task": "Suppose A is a known unitary with A|0ⁿ⟩=|ψ⟩. Prove A(2|0ⁿ⟩⟨0ⁿ|−I)A†=2|ψ⟩⟨ψ|−I. Identify the two preparation-related operations required for each use.",
+        "hint": "Conjugate both terms and use AA†=I.",
+        "answer": "The first term becomes2|ψ⟩⟨ψ| and the second remains−I. Each reflection needs A† before the zero-state reflection and A afterward; access only to independent samples from ψ is insufficient."
+      },
+      {
+        "mode": "E",
+        "title": "Account for elementary gate costs",
+        "task": "A Grover implementation uses k=20 iterations. Each oracle costs120 native gates and each diffusion costs80; initial preparation costs30 and final verification costs120. Ignoring measurement gates, calculate total gate count and oracle-like verifier calls.",
+        "hint": "Include one final classical-candidate verification call.",
+        "answer": "Total30+20(120+80)+120=4150 gates under the supplied accounting. There are20 coherent oracle calls plus1 verification call; query count alone does not equal gate count."
+      },
+      {
+        "mode": "E",
+        "title": "Zero and all marked cases",
+        "task": "Starting uniformly, analyze Grover evolution when M=0 and when M=N. For each, give success probability after any k and state whether phase changes affect measurement.",
+        "hint": "Of is I or−I.",
+        "answer": "M=0 gives Gs=s and success0. M=N gives Gs=−s and success1; repeated iterations add only global phase. The usual interior-angle stopping heuristic is unnecessary in both cases."
+      },
+      {
+        "mode": "M",
+        "title": "Unknown solution count",
+        "task": "An algorithm fixes k=1 because it is perfect for N=4,M=1. Calculate its success when N=4,M=3. Explain why knowing N alone does not determine the correct stopping time.",
+        "hint": "θ=π/3 for M=3.",
+        "answer": "Success sin²(3π/3)=0, despite initial success3/4. The rotation angle depends on M/N; an unknown-count search requires an appropriate adaptive or randomized strategy, not blind reuse of this k."
+      },
+      {
+        "mode": "M",
+        "title": "Amplitude-amplification checkpoint",
+        "task": "Without notes, a preparation has success probability p=1/4 and its inverse is available. State the two reflections, success after one ideal iteration, and two costs omitted by the statement “quadratic speedup.”",
+        "hint": "Separate geometry from implementation assumptions.",
+        "answer": "Mark the good subspace and reflect about A|0⟩ using A and A†. One iteration gives success1. Omitted costs may include coherent verifier construction, A/A† implementation, data loading, gate synthesis, error correction, and verification of the output."
+      }
+    ]
+  },
+  {
+    "title": "The quantum Fourier transform",
+    "lesson": "For N=2ⁿ we define the positive-sign Fourier transform by F_N|x⟩=N^(−1/2)Σy=0^(N−1) exp(2πi xy/N)|y⟩. The input and output labels are integers represented by n-bit strings with q0 most significant. The inverse F_N† has the negative sign. Some software libraries use different sign or wire-order conventions; comparing a formula before importing a routine prevents a silent reversal. NumPy's fft uses the negative sign without unitary normalization, so F_N v=√N·ifft(v) under the default NumPy normalization.\n\nFourier transforms turn phase structure into distinguishable amplitudes and periodic structure into frequency patterns. They are unitary because distinct columns are orthonormal: the inner product of columns x and x′ is N⁻¹Σy exp(2πi(x′−x)y/N). This finite geometric sum is zero for distinct labels and one when the labels coincide. A second Fourier transform maps |x⟩ to |−x mod N⟩, and therefore F_N⁴=I. The inverse is not generally the same transform; F_2 happens to be the Hadamard and is a special case.\n\nFor a basis input, the Fourier output factors into single-qubit phase states. In most-significant-output order, F_N|x⟩=⊗j=0^(n−1) (|0⟩+exp(2πi x/2^(j+1))|1⟩)/√2. Although each basis state has a product output, the transform does not act as a tensor product of independent single-qubit gates on arbitrary inputs. Its implementation uses controlled phase gates. A common circuit construction temporarily reverses output-wire order, which must be restored by SWAPs or tracked explicitly in classical interpretation.\n\nWorked example: F_4|1⟩=(1,i,−1,−i)/2. This equals (|0⟩−|1⟩)/√2 on the most significant output qubit tensored with (|0⟩+i|1⟩)/√2 on the other. Direct measurement gives every label with probability1/4; the relative phases become useful when another operation causes interference. As another example, F_8(|0⟩+|4⟩)/√2 has support only on even labels, with amplitude1/2 at each of0,2,4,6.\n\nAn exact n-qubit QFT can be implemented with n Hadamards, n(n−1)/2 controlled phase gates, and floor(n/2) SWAPs in a textbook all-to-all connectivity construction. These are logical counts before native decomposition, routing, or fault-tolerant synthesis. Omitting sufficiently small rotations can reduce cost when an approximation is acceptable, but the accumulated error must be bounded for the chosen task. A phase difference of δ changes a unit-modulus complex amplitude by at most |δ|, which is a useful local bound.\n\nThe QFT does not output all classical Fourier coefficients efficiently. It transforms a quantum amplitude encoding into another amplitude encoding. Preparing an arbitrary input vector and reading every output coefficient can cost resources proportional to its length. The algorithms that follow use specific prepared states and sample useful structure. Your numerical checks should verify the sign, normalization, inverse, bit order, and claimed measured distribution separately; a visually plausible histogram does not certify the circuit matrix.",
+    "reading": "[IBM: quantum Fourier transform](https://eu-de.quantum.cloud.ibm.com/learning/en/modules/computer-science/qft): definitions and bit order; [IBM phase-estimation procedure](https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/phase-estimation-procedure): Fourier use in estimation.",
+    "video": "V3",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Write the four-point Fourier matrix",
+        "task": "Using (F4)yx=exp(2πixy/4)/2, write all entries of F4 with rows and columns ordered0,1,2,3. Compute F4|1⟩.",
+        "hint": "Powers of i cycle through1,i,−1,−i.",
+        "answer": "F4=(1/2)[[1,1,1,1],[1,i,−1,−i],[1,−1,1,−1],[1,−i,−1,i]]. Its second column is(1,i,−1,−i)/2."
+      },
+      {
+        "mode": "M",
+        "title": "Prove Fourier unitarity",
+        "task": "For N≥2, evaluate the inner product between columns x and x′ of FN using a geometric series. Treat x=x′ separately and conclude FN†FN=I.",
+        "hint": "For unequal labels the ratio is a nontrivial Nth root of unity.",
+        "answer": "Equal columns have norm1. Otherwise r=exp(2πi(x′−x)/N) differs from1 but r^N=1; the sum(1−r^N)/(1−r)=0. Thus the columns are orthonormal."
+      },
+      {
+        "mode": "E",
+        "title": "The inverse sign matters",
+        "task": "Calculate F4²|1⟩ and F4†F4|1⟩. Explain why applying F4 again is not the same as undoing it.",
+        "hint": "Fourier twice negates the label modulo4.",
+        "answer": "F4²|1⟩=|3⟩, while F4†F4|1⟩=|1⟩. F4 is unitary but not self-inverse."
+      },
+      {
+        "mode": "P",
+        "title": "Match NumPy's transform conventions",
+        "task": "Build FN explicitly for N=2,4,8 with positive exponent. For v=(1,2,…,N)+i(N,…,2,1), normalized to unit norm, assert FN@v equals sqrt(N)*np.fft.ifft(v), and FN.conj().T@v equals np.fft.fft(v)/sqrt(N), at atol=1e−12. Also assert FN†FN=I.",
+        "hint": "NumPy's default inverse transform divides by N.",
+        "answer": "All comparisons pass at the stated tolerance. Using fft rather than ifft for the positive-sign transform conjugates the exponent convention and fails in general."
+      },
+      {
+        "mode": "E",
+        "title": "Factor a Fourier basis output",
+        "task": "Express F8|5⟩ as a tensor product of three normalized one-qubit states in output order q0,q1,q2. Give each relative phase.",
+        "hint": "The three phases are exp(2πi5/2),exp(2πi5/4),exp(2πi5/8).",
+        "answer": "Factors are (|0⟩−|1⟩)/√2, (|0⟩+i|1⟩)/√2, and (|0⟩+exp(5πi/4)|1⟩)/√2, respectively."
+      },
+      {
+        "mode": "E",
+        "title": "A periodic pair's frequency support",
+        "task": "Calculate FN applied to (|0⟩+|4⟩)/√2 for N=8. List all nonzero amplitudes and all measurement probabilities.",
+        "hint": "The amplitude is[1+(−1)^y]/4.",
+        "answer": "Amplitude1/2 at y=0,2,4,6 and0 at odd y. Each even outcome has probability1/4."
+      },
+      {
+        "mode": "M",
+        "title": "Fourier checkpoint: transform versus readout",
+        "task": "Without notes, define FN and FN†, then explain why measuring FN|x⟩ cannot reveal x from one shot even though the outputs for different x are orthogonal.",
+        "hint": "Orthogonal states can require a different measurement basis.",
+        "answer": "FN has positive exponent and its adjoint negative exponent. Each computational outcome has probability1/N for every x. Applying FN† before computational measurement distinguishes the Fourier-basis states, but direct computational measurement does not."
+      },
+      {
+        "mode": "P",
+        "title": "Recover a phase ramp with the inverse QFT",
+        "task": "For N=8 and a=3, create v[x]=exp(2πi*a*x/N)/√N. Apply F8† and assert the resulting vector is basis state|3⟩ at atol=1e−12. Repeat with negative exponent and identify the output.",
+        "hint": "A phase ramp is a column of F8.",
+        "answer": "Positive ramp maps to|3⟩; negative ramp maps to|5⟩ because−3 mod8=5. This directly tests the phase-estimation sign convention."
+      },
+      {
+        "mode": "E",
+        "title": "Bit reversal is a real permutation",
+        "task": "A circuit implementation returns the bit-reversed form of the ideal3-bit QFT output. If ideal output is|110⟩, what is the returned label? Give the permutation of all integer indices0–7 under reversal.",
+        "hint": "Reverse three digits including leading zeros.",
+        "answer": "|110⟩ becomes|011⟩, integer3 instead of6. The permutation is[0,4,2,6,1,5,3,7]."
+      },
+      {
+        "mode": "E",
+        "title": "Logical QFT resource count",
+        "task": "For the stated textbook exact QFT count n Hadamards, n(n−1)/2 controlled phases, and floor(n/2) SWAPs. Evaluate each for n=6 and compute native CNOT count if each controlled phase costs2 CNOTs and each SWAP costs3.",
+        "hint": "Use the supplied decomposition costs; do not assume they are hardware-independent facts.",
+        "answer": "Six Hadamards,15 controlled phases,3 SWAPs. Under the specified compilation assumptions, CNOT count2·15+3·3=39, excluding single-qubit rotation costs."
+      },
+      {
+        "mode": "M",
+        "title": "Why basis factorization is not a local-gate proof",
+        "task": "Every FN|x⟩ factors for computational-basis input x. Explain why that does not prove FN=U0⊗…⊗U(n−1). For F4 compare the first output qubit's states for inputs00 and01.",
+        "hint": "A local gate on the first input cannot depend on the second input bit.",
+        "answer": "For input00 the first output factor is|+⟩; for01 it is|−⟩, even though the first input bit is0 in both. A tensor product of fixed one-qubit gates cannot have that dependence."
+      },
+      {
+        "mode": "E",
+        "title": "Bound a discarded phase",
+        "task": "For a controlled phase gate diag(1,1,1,exp(iδ)), compare it with I in operator norm. Give the exact norm and an upper bound for δ=π/128.",
+        "hint": "Only one diagonal entry differs.",
+        "answer": "Norm=|exp(iδ)−1|=2|sin(δ/2)|≤|δ|=π/128≈0.024544. This is a local bound, not automatically the full circuit error."
+      },
+      {
+        "mode": "M",
+        "title": "Accumulating approximation errors",
+        "task": "Two length-L unitary products have corresponding gate differences bounded by εj in operator norm. Use a telescoping expansion to prove the whole-product difference is at most Σj εj. Then bound a circuit that omits10 phases each of magnitude at mostπ/1024.",
+        "hint": "Surround each differing factor by norm-one unitary products.",
+        "answer": "Expanding one changed factor at a time and using triangle inequality gives the sum bound. The stated omissions give at most10π/1024≈0.030680 in operator norm, which may be conservative."
+      },
+      {
+        "mode": "M",
+        "title": "QFT checkpoint: an honest speed claim",
+        "task": "Without notes, compute F4(|0⟩+|2⟩)/√2 and state its measured distribution. Then explain which two extra tasks are omitted by the claim “QFT computes and returns every Fourier coefficient in poly(log N) time.”",
+        "hint": "Check input preparation and classical output size.",
+        "answer": "Output is(|0⟩+|2⟩)/√2, so probabilities1/2 at0 and2. Generic amplitude preparation and reading all N coefficients are additional tasks; efficient quantum transformation alone does not make them free."
+      }
+    ]
+  },
+  {
+    "title": "Quantum phase estimation and spectral information",
+    "lesson": "Phase estimation extracts information about an eigenvalue of a unitary. Let U|u⟩=exp(2πiφ)|u⟩ with φ∈[0,1). The basic input is an eigenstate |u⟩, an m-qubit control register initialized to zero, and access to controlled powers of U. Write M=2ᵐ. The goal is to sample an m-bit approximation y/M to the phase, not to print every entry of an eigenvector or diagonalize an arbitrary matrix at no cost.\n\nApply Hadamards to the control register. For control bit qj, where q0 is most significant, apply controlled-U^(2^(m−1−j)). Phase kickback yields M^(−1/2)Σx=0^(M−1) exp(2πixφ)|x⟩⊗|u⟩. The target eigenstate remains unchanged; the phase is encoded in the control amplitudes. Applying the negative-sign inverse Fourier transform F_M† to the controls converts this phase pattern into a concentrated measurement distribution. The ordering of powers and the Fourier convention must agree. Changing either without changing the other can reverse labels or estimate the negative phase.\n\nIf φ=a/M for integer a, the control register becomes exactly |a⟩ in the ideal circuit. Worked example: m=3 and φ=3/8 use powers U⁴,U²,U on control bits q0,q1,q2 and return 011. If φ is not on the grid, several outcomes occur. The exact amplitude at y is A(y)=M⁻¹Σx exp(2πix(φ−y/M)). When the denominator is nonzero its squared modulus is sin²(πMδ)/(M² sin²(πδ)), where δ=φ−y/M. When δ is an integer use the continuous limit, which is1. This distribution is a finite interference pattern, not a Gaussian measurement error model.\n\nIf the target is a superposition Σj cj|uj⟩ of orthogonal eigenstates, the controls become correlated with the corresponding phases. In an exact-grid case with distinct phases, phase yj occurs with probability |cj|² and the target collapses to |uj⟩. Degenerate eigenvalues identify an eigenspace rather than a unique vector. Preparing an input with useful eigenstate overlap is therefore part of an algorithm, not a detail that can be ignored. Repeating estimation on a new independently prepared input samples those overlaps again.\n\nPrecision has a cost. With only black-box controlled-U calls, constructing the powers by repetition uses 1+2+…+2^(m−1)=M−1 such calls. There are m controlled-power blocks, but they are not generally unit-cost operations. Special structure, such as modular arithmetic, can implement large powers more efficiently. For Hamiltonian evolution U=exp(−iHt), the measured phase is (−Et/(2π)) modulo1 for energy E, so an energy interval or unwrapping convention is required.\n\nVerification should separate exact-grid tests, off-grid probabilities, superposition inputs, and resource counts. Dense-matrix simulations on small registers can test all of these using NumPy without a hardware account. Sampling noise is additional: a histogram from finite shots approximates the analytic phase distribution, while discretization and imperfect controlled evolutions are separate error sources.",
+    "reading": "[IBM: the phase-estimation procedure](https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/phase-estimation-procedure); optionally Nielsen and Chuang, Section5.2.",
+    "video": "V3",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Assign the controlled powers",
+        "task": "An m=4 phase-estimation control register is ordered q0q1q2q3, q0 most significant. State the power of U controlled by each wire and the total exponent applied on computational control input1011.",
+        "hint": "The binary place values are8,4,2,1.",
+        "answer": "Powers are U⁸,U⁴,U²,U. Input1011 applies U^(8+2+1)=U¹¹ to the target."
+      },
+      {
+        "mode": "M",
+        "title": "Derive the phase-register state",
+        "task": "Assume U|u⟩=exp(2πiφ)|u⟩. Show that the controlled-power stage applied after control Hadamards produces Σx exp(2πixφ)|x⟩|u⟩/√M. Explain why the target separates for this input.",
+        "hint": "Multiply the eigenvalues for the selected binary powers.",
+        "answer": "For binary x, the selected exponents sum to x, giving total eigenvalue exp(2πixφ). Every branch has the same target vector u, so it factors out; only the control has relative phases."
+      },
+      {
+        "mode": "E",
+        "title": "Exact three-bit phase",
+        "task": "Let φ=3/8 and m=3. Write the control state immediately before F8† in summation notation and state the final measured bits and probability.",
+        "hint": "This phase state is column3 of F8.",
+        "answer": "State(1/√8)Σx=0⁷ exp(2πi3x/8)|x⟩; inverse QFT gives|011⟩ and probability1."
+      },
+      {
+        "mode": "P",
+        "title": "Verify every exact grid point",
+        "task": "For m=1,2,3,4, form M=2ᵐ and the positive-sign Fourier matrix. For each a=0,…,M−1 construct phase ramp exp(2πi*a*x/M)/√M, apply F†, and assert equality to basis vector a at atol=1e−12.",
+        "hint": "Test every a rather than only phase0.",
+        "answer": "All30 exact-grid cases produce the correct one-hot state. The test checks sign, normalization, and binary indexing, but not a physical controlled-U implementation."
+      },
+      {
+        "mode": "E",
+        "title": "A fully specified off-grid example",
+        "task": "For φ=1/3 and m=2, evaluate the four phase-estimation probabilities using the finite geometric-sum formula. Give exact expressions and identify the most probable outcome.",
+        "hint": "Use δ=1/3−y/4 and sin²(π/12)=(2−√3)/4.",
+        "answer": "P(0)=1/16,P(1)=3(2+√3)/16,P(2)=3/16,P(3)=3(2−√3)/16. They sum to1; outcome01, representing1/4, is most probable."
+      },
+      {
+        "mode": "P",
+        "title": "Compare analytic amplitudes with sampled phases",
+        "task": "For m=4,φ=0.3 compute A(y)=mean(exp(2πi*x*(φ−y/16))) for x=0,…,15. Assert the16 probabilities sum to1 at atol=1e−12. Sample10000 labels using np.random.default_rng(216), report the histogram and total-variation distance from the analytic probabilities, and compare the modal label with the analytic mode.",
+        "hint": "Total variation is half the sum of absolute probability differences; finite-shot values need not equal their expectations.",
+        "answer": "Analytic mode is y=5 (estimate5/16). A reference NumPy run gives counts[18,35,57,123,544,8743,262,62,34,21,24,20,14,13,15,15] and total-variation distance≈0.00489733. Report your actual seeded run and environment; finite-shot frequencies are not the exact analytic probabilities. The analytic normalization and mode are deterministic checks."
+      },
+      {
+        "mode": "M",
+        "title": "Phase-estimation checkpoint",
+        "task": "Without notes, specify the inverse-Fourier sign, controlled-power order for m=3, and output for φ=−1/8 modulo1. Explain why a negative eigenphase is not an invalid probability.",
+        "hint": "Phases live on a circle modulo1.",
+        "answer": "Use F8† with negative exponent and powers4,2,1 on q0,q1,q2. The phase is7/8 and output111; a phase parameter is not itself a probability."
+      },
+      {
+        "mode": "E",
+        "title": "Estimate a superposition's spectrum",
+        "task": "Let U=diag(1,i), m=2, and target state √3|0⟩/2+|1⟩/2. List all phase outcomes, their probabilities, and the normalized conditional target state for each.",
+        "hint": "U's eigenphases are0 and1/4.",
+        "answer": "Outcome00 with probability3/4 leaves|0⟩; outcome01 with probability1/4 leaves|1⟩. All other outcomes have probability0 in the ideal exact-grid circuit."
+      },
+      {
+        "mode": "M",
+        "title": "Degeneracy preserves a subspace",
+        "task": "Let U=diag(1,1,−1,−1) on two target qubits and target (|00⟩+i|01⟩+|10⟩)/√3. With m=1, determine the phase-outcome probabilities and conditional target states. Does measuring phase0 distinguish00 from01?",
+        "hint": "Project onto eigenspaces rather than individual basis vectors.",
+        "answer": "Phase0 occurs with2/3 and leaves(|00⟩+i|01⟩)/√2; phase1/2 occurs with1/3 and leaves|10⟩. It does not distinguish00 from01 or destroy their within-eigenspace relative phase."
+      },
+      {
+        "mode": "E",
+        "title": "Count controlled-U use honestly",
+        "task": "If only controlled-U is available as a black box, implement each controlled power by repeated calls. For m=10 compute the number of controlled-power blocks, underlying controlled-U calls, and phase-grid spacing.",
+        "hint": "Sum powers1 through512.",
+        "answer": "Ten blocks use2¹⁰−1=1023 calls; spacing1/1024. Counting only ten blocks hides the cost of generating their powers."
+      },
+      {
+        "mode": "E",
+        "title": "Convert phase to a known-sign energy",
+        "task": "Let U=exp(−iH), ħ=1, and assume an eigenenergy E lies in[0,2π). Ideal phase estimation returns φ=3/4 exactly. Find E consistent with that interval and check its eigenvalue.",
+        "hint": "Solve−E/(2π) modulo1=3/4.",
+        "answer": "E=π/2, since exp(−iπ/2)=−i=exp(2πi·3/4). Without a promised energy interval, E is only determined modulo2π."
+      },
+      {
+        "mode": "M",
+        "title": "Preparation overlap limits success",
+        "task": "A target preparation has squared overlap p=1/16 with a desired nondegenerate eigenstate whose phase can be resolved exactly. For k independently prepared QPE runs, derive the chance of observing that phase at least once. Find the smallest integer k giving at least1/2.",
+        "hint": "Use the complement of k misses.",
+        "answer": "Probability1−(15/16)^k. Need k≥ln(1/2)/ln(15/16), so smallest k=11. Phase precision does not improve the preparation overlap."
+      },
+      {
+        "mode": "E",
+        "title": "Bound imperfect power blocks",
+        "task": "Suppose m=4 controlled-power blocks each have operator-norm error at most0.002, while all other operations are ideal. Give a worst-case norm bound on the final state-vector error for any normalized input. State why this is not automatically an exact probability-error equality.",
+        "hint": "Use the telescoping unitary-product bound from the Fourier module.",
+        "answer": "State-vector error is at most4·0.002=0.008. Measurement probabilities depend quadratically on amplitudes; the bound is on vectors, and converting to probability distance needs a separate inequality."
+      },
+      {
+        "mode": "M",
+        "title": "Spectral-information checkpoint",
+        "task": "Without notes, U=diag(1,−1),m=3,target|+⟩. State every ideal output label and probability. Then identify separate preparation, evolution, discretization, and finite-shot contributions that should be assessed in a practical phase-estimation report.",
+        "hint": "The eigenphases lie exactly on the grid here.",
+        "answer": "Outcomes000 and100 each1/2. Report input overlaps/preparation error; controlled-power synthesis or simulation error; grid resolution/off-grid spread; and finite-shot variation. Discretization error is zero for this particular ideal example."
+      }
+    ]
+  },
+  {
+    "title": "Order finding, Shor’s algorithm, and arithmetic resources",
+    "lesson": "A complete factoring procedure first handles primality, evenness, and perfect powers classically. If N=b^k with integers b>1 and k>1, integer-root tests expose a nontrivial factor; recursively factor the base if needed. The random-base order reduction below is used on the remaining composite inputs. This precheck matters: repeatedly trying coprime bases for an odd prime power such as9 does not yield the useful even-order split described below.\n\nFactoring an integer and finding a multiplicative order are related but different tasks. For a chosen integer a coprime to an odd composite N, the order r is the smallest positive integer with aʳ≡1 moduloN. If r is even and a^(r/2) is neither1 nor−1 moduloN, then gcd(a^(r/2)−1,N) and gcd(a^(r/2)+1,N) yield nontrivial factors. The identity (a^(r/2)−1)(a^(r/2)+1)≡0 moduloN explains the reduction, but it does not guarantee success for every choice of a. A nontrivial gcd(a,N) already gives a factor classically before any order-finding circuit.\n\nQuantum order finding uses modular multiplication as a unitary permutation. On basis labels y<N define Ua|y⟩=|ay modN⟩. On unused labels N≤y<2ⁿ, where n=ceil(log2 N), define identity. Coprimality makes multiplication a bijection on0,…,N−1, and the extension makes a valid unitary on the entire register. It is not enough to specify a map only on labels that happen to be visited in one demonstration; a gate must have a consistent action everywhere.\n\nThe orbit starting at1 has r states |1⟩,|a⟩,…,|a^(r−1)⟩. Define |uj⟩=r^(−1/2)Σk=0^(r−1) exp(−2πijk/r)|aᵏ modN⟩. Multiplication shifts the orbit and gives eigenvalue exp(2πij/r). The easy-to-prepare state |1⟩ is an equal superposition of these r eigenstates. Phase estimation therefore samples approximations to j/r rather than requiring us to prepare one unknown eigenstate deliberately.\n\nClassical rational reconstruction, often through continued fractions, converts a sufficiently accurate phase estimate into candidate denominators. A sample can have j=0, or j and r can share a factor, so its reduced denominator can be a proper divisor of r. Check candidate orders by modular exponentiation and combine information from additional runs when necessary. A sufficient rational-approximation condition involves accuracy better than1/(2r²); precision is chosen using a bound on r, not a magic fixed number of control qubits that works for every input.\n\nWorked example: N=15,a=2 gives orbit1,2,4,8 and r=4. Phase j/r with j=1 yields1/4; a²=4, and gcd(4−1,15)=3,gcd(4+1,15)=5. The sample j=2 instead yields1/2, whose denominator2 fails the order test because2² mod15=4. Another choice, a=14, has order2 but a^(r/2)=−1 modulo15, producing only trivial gcd results. Repetition and classical checks are part of the algorithm.\n\nEfficient arithmetic is essential. Controlled-Ua^(2ʲ) corresponds to multiplying by a^(2ʲ) moduloN, whose constant can be computed classically by repeated squaring. Implementing that modular multiplication reversibly has additional gate and workspace costs. Treating a dense 2ⁿ×2ⁿ permutation matrix as a single free gate is a teaching convenience, not a scalable resource estimate. Factoring15 on a simulator demonstrates algebra; it is not evidence that large cryptographic instances are solved on available hardware. This module develops the reduction and tiny exact checks without making hardware-capability or security-timeline claims.",
+    "reading": "[IBM: Shor’s algorithm](https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/shor-algorithm): order-finding reduction and modular arithmetic; optionally Nielsen and Chuang, Section5.3.",
+    "video": "V3",
+    "exercises": [
+      {
+        "mode": "E",
+        "title": "Find a small multiplicative order",
+        "task": "For N=15,a=2 list aᵏ modN for k=0,1,2,3,4. Find the order and explain why it is the first return to1 rather than an arbitrary exponent with residue1.",
+        "hint": "Minimality is part of the definition.",
+        "answer": "Residues1,2,4,8,1 give orderr=4. Higher multiples of4 also return1 but are not the multiplicative order."
+      },
+      {
+        "mode": "E",
+        "title": "Extract factors from an even order",
+        "task": "Given N=21,a=2,r=6, compute a^(r/2) moduloN and both gcd(a^(r/2)±1,N). Verify that the returned nontrivial numbers multiply to N.",
+        "hint": "2³=8.",
+        "answer": "gcd(7,21)=7 and gcd(9,21)=3; their product is21. The half-power is neither1 nor−1 modulo21."
+      },
+      {
+        "mode": "E",
+        "title": "Detect a classical shortcut",
+        "task": "Before running order finding for N=15,a=6, calculate gcd(a,N). State the result and explain why Ua:y→ay modN would not be a permutation on residues in this case.",
+        "hint": "Noncoprime multiplication can map distinct residues to the same output.",
+        "answer": "gcd(6,15)=3 already factors N. For example0 and5 both map to0, so multiplication by6 modulo15 is not invertible and cannot define that unitary permutation."
+      },
+      {
+        "mode": "M",
+        "title": "Extend modular multiplication to a unitary",
+        "task": "For N=15,a=2 on four qubits define y→2y mod15 for y<15 and15→15. Prove this is a permutation of all16 basis labels. Give its inverse on labels below15.",
+        "hint": "2 has inverse8 modulo15.",
+        "answer": "Multiplication by2 is a bijection on residues0–14, inverted by multiplying8 modulo15. The remaining label15 is fixed, so the complete16-label map is a permutation and its linear extension is unitary."
+      },
+      {
+        "mode": "P",
+        "title": "Build and verify modular multiplication",
+        "task": "Construct the16×16 permutation matrix U with U[(2*y)%15,y]=1 for y<15 and U[15,15]=1. Assert U†U=I and U⁴=I. Starting from|1⟩ list the basis indices reached by U⁰ through U⁴.",
+        "hint": "Every column has exactly one1; all rows must also have one1.",
+        "answer": "Unitarity and U⁴=I hold exactly. The orbit indices are1,2,4,8,1; unused basis state15 remains fixed."
+      },
+      {
+        "mode": "M",
+        "title": "Derive orbit eigenstates",
+        "task": "For the four-state orbit1,2,4,8, define uj=(1/2)Σk=0³ exp(−2πijk/4)|2ᵏ mod15⟩. Show Uuj=exp(2πij/4)uj and express|1⟩ in the uj basis.",
+        "hint": "Relabel the cyclic shift k→k+1 modulo4.",
+        "answer": "Each uj is an eigenstate with phase j/4. Orthogonality of Fourier phases gives|1⟩=(u0+u1+u2+u3)/2, so phase-estimation outcomes j are uniform."
+      },
+      {
+        "mode": "M",
+        "title": "Order-finding checkpoint",
+        "task": "Without notes, state the definition of order, the two checks on an even r before taking gcds, and what phase estimation samples when the target starts in|1⟩.",
+        "hint": "Distinguish r from the random numerator j.",
+        "answer": "r is the least positive exponent returning1. Check evenness and a^(r/2)≠±1 modN; useful gcds then split N. QPE samples approximate j/r, with j uniformly distributed over the orbit eigenstates, not r directly."
+      },
+      {
+        "mode": "E",
+        "title": "A reduced denominator can be too small",
+        "task": "For N=15,a=2, an exact phase sample is1/2. If its reduced denominator2 is proposed as the order, evaluate2² mod15 and reject or accept it. Find the smallest positive multiple of2 that is the true order here.",
+        "hint": "A common factor in j and r is lost during fraction reduction.",
+        "answer": "2² mod15=4, so2 is rejected. Multiple4 passes because2⁴ mod15=1 and is the true order. Blindly accepting the reduced denominator would be incorrect."
+      },
+      {
+        "mode": "E",
+        "title": "An order that produces trivial factors",
+        "task": "For N=15,a=14 find r, evaluate a^(r/2) modulo15, and compute the two gcds. Explain the required algorithmic response.",
+        "hint": "14≡−1 modulo15.",
+        "answer": "r=2, half-power14=−1; gcd(13,15)=1 and gcd(15,15)=15. These are trivial factors, so choose another suitable a or repeat the outer procedure."
+      },
+      {
+        "mode": "P",
+        "title": "Exact-grid order-finding simulation",
+        "task": "Using U from the modular-multiplication exercise, simulate phase estimation with m=3 controls and target|1⟩. Build the joint pre-inverse-QFT state Σx=0⁷|x⟩Uˣ|1⟩/√8 as an8×16 array; multiply F8† on the control index. Assert marginal control probabilities1/4 at0,2,4,6 and0 elsewhere.",
+        "hint": "Each row initially contains a single nonzero target amplitude at2ˣ mod15.",
+        "answer": "The stated four probabilities are1/4, reflecting phases0,1/4,1/2,3/4. This verifies small-instance order finding without prespecifying the measured numerator."
+      },
+      {
+        "mode": "E",
+        "title": "Precision sufficient for reconstruction",
+        "task": "Suppose the order obeys r<32 and an m-bit estimate has circular phase error at most1/2^(m+1). Find the smallest m for which this bound is strictly less than1/(2·32²). Explain why this inequality alone does not guarantee every QPE shot attains the assumed error.",
+        "hint": "Compare powers of two and preserve the strict inequality.",
+        "answer": "Need2^(m+1)>2048=2¹¹, so m=11 is the smallest integer. The assumed nearest-grid error is a condition on an estimate; QPE has a distribution and can output other grid points."
+      },
+      {
+        "mode": "E",
+        "title": "Repeated squaring supplies power constants",
+        "task": "For N=21,a=2 compute a^(2ʲ) modN for j=0,1,2,3,4 by repeated squaring. Explain how these constants replace repeated application of a low-power multiplier inside a compiled circuit.",
+        "hint": "Square the previous residue modulo21.",
+        "answer": "Constants2,4,16,4,16. A controlled multiplier by each constant implements the required power on the residue register; its reversible arithmetic still has nonzero gate and ancilla cost."
+      },
+      {
+        "mode": "E",
+        "title": "Simulator memory versus quantum width",
+        "task": "A simplified order-finding layout uses n=8 target qubits and2n=16 control qubits, ignoring arithmetic ancillas. Compute its total qubit count and the bytes required for a dense statevector stored as16-byte complex numbers. Express memory in MiB, where1MiB=2²⁰ bytes.",
+        "hint": "A statevector has2^(total qubits) amplitudes.",
+        "answer": "Total24 qubits; memory16·2²⁴=2²⁸ bytes=256MiB. Real arithmetic may require additional ancillas; quantum width and classical simulation memory are different resources."
+      },
+      {
+        "mode": "M",
+        "title": "Factoring checkpoint: audit the full claim",
+        "task": "Without notes, factor15 using a=2 and a valid order4, then list three reasons a hand-compiled simulator demonstration for15 does not establish practical large-integer factoring. Include oracle implementation in the answer.",
+        "hint": "Separate mathematical correctness, asymptotic algorithms, and physical resources.",
+        "answer": "Half-power4 yields gcd3 and5. Limitations include hard-coded/simplified modular arithmetic, missing reversible gate and ancilla counts, dense simulation cost, precision/repetition, fault-tolerance overhead, and absent large-instance hardware evidence. At least three distinct points are required."
+      }
+    ]
+  },
+  {
+    "title": "Hamiltonian simulation and product formulas",
+    "lesson": "A Hamiltonian H is a Hermitian operator describing energy and time evolution. In this course ħ=1 and a time-independent Hamiltonian generates U(t)=exp(−iHt). The sign follows the Schrödinger equation d|ψ⟩/dt=−iH|ψ⟩. Hermiticity makes U(t) unitary. An energy eigenstate acquires a phase exp(−iEt), but a superposition of different energies changes relative phases and can change measurement probabilities. The simulation task must specify the initial state, evolution time, observable or sampling output, and accuracy target.\n\nWhen H is a sum of simple terms, each term's exponential may be easy to implement even when the full exponential is not. For a Pauli operator P with P²=I, exp(−iαP)=cosα I−i sinα P. If A and B commute, exp(−i(A+B)t)=exp(−iAt)exp(−iBt) exactly. If they do not commute, replacing the full exponential by that product introduces error. Our first-order product formula is U_r(t)=[exp(−iA t/r) exp(−iB t/r)]ʳ; the B evolution occurs first in each step because matrix products act right to left.\n\nA small-step expansion makes the source of error visible. Let δ=t/r. Expanding each exponential through second order gives exp(−iAδ)exp(−iBδ)−exp(−i(A+B)δ)=−δ²[A,B]/2+O(δ³), where [A,B]=AB−BA. For bounded finite-dimensional operators at fixed time, first-order global error decreases as O(1/r). A symmetric, second-order formula uses [exp(−iAδ/2) exp(−iBδ) exp(−iAδ/2)]ʳ and has O(1/r²) global error under the corresponding bounded-operator conditions. The scaling statements are asymptotic, not exact error values or a promise of monotone error at every small r.\n\nWorked example: take H=X+Z for one qubit. Since (X+Z)²=2I, the exact evolution is cos(√2t)I−i sin(√2t)(X+Z)/√2. This supplies an independent reference for product-formula tests. Starting in|0⟩ gives amplitudes cos(√2t)−i sin(√2t)/√2 and−i sin(√2t)/√2. Therefore P(1)=sin²(√2t)/2 and the Z expectation is cos²(√2t). Compare observables as well as operator norms; different states and measurements can be insensitive to some operator errors.\n\nNumerical diagonalization of a small Hermitian matrix is another reference: use np.linalg.eigh, exponentiate its real eigenvalues, and reconstruct V diag(exp(−itE)) V†. This is feasible for tiny educational systems, but explicitly storing a2ⁿ×2ⁿ dense Hamiltonian is not an efficient classical strategy for general large n. Quantum simulation claims also require efficient preparation and measurement; producing an evolved state does not expose all its amplitudes classically.\n\nAn end-to-end accuracy budget distinguishes product-formula error, gate-synthesis error, hardware noise, and finite-shot uncertainty. Increasing r reduces ideal splitting error but increases gate count, potentially worsening a noisy implementation. For a simple independent per-gate failure model, the chance of no failures is(1−p)^G; that model is only an accounting assumption, not a universal model of quantum noise. Use explicit error metrics and independent small-system checks before extrapolating a scaling claim.",
+    "reading": "[Preskill quantum-simulation lecture slides](https://www.preskill.caltech.edu/ph219/Ph-CS-219A-Slides-2020/Ph-CS-219A-Lecture-17-Quantum-Simulation.pdf) and [algorithm notes](https://www.preskill.caltech.edu/ph219/chap6_20_6A_2022.pdf), Section6.8; optional Nielsen and Chuang, quantum simulation discussion in Chapter4.",
+    "video": "V23",
+    "exercises": [
+      {
+        "mode": "M",
+        "title": "Unitary evolution from Hermiticity",
+        "task": "Let H=H† and t be real. Prove U(t)=exp(−iHt) is unitary using a spectral decomposition H=V diag(Ej)V†. State which property of Ej is needed.",
+        "hint": "Each diagonal exponential must have modulus1.",
+        "answer": "Hermiticity gives real Ej and unitary V. Thus U=V diag(exp(−itEj))V† and U†U=VIV†=I because every diagonal phase has modulus1."
+      },
+      {
+        "mode": "E",
+        "title": "Exponentiate a Pauli matrix",
+        "task": "Using X²=I, derive exp(−itX)=cos t I−i sin t X by grouping the power series into even and odd powers. Evaluate the resulting state for t=π/4 and input|0⟩.",
+        "hint": "Even powers give I and odd powers give X.",
+        "answer": "The even series is cos t I and odd series−i sin t X. Output atπ/4 is(|0⟩−i|1⟩)/√2, with Z probabilities1/2,1/2."
+      },
+      {
+        "mode": "E",
+        "title": "Exactly commuting terms",
+        "task": "Let A=Z⊗I and B=I⊗X. Show AB=BA and compute exp(−i(A+B)π/2)|00⟩ using the product of exponentials.",
+        "hint": "Each factor acts on a different qubit.",
+        "answer": "A and B commute, so evolution factors. Each exponential is−i times its Pauli atπ/2; their product sends|00⟩ to−|01⟩, a global minus sign times|01⟩."
+      },
+      {
+        "mode": "E",
+        "title": "Calculate the first commutator",
+        "task": "For X=[[0,1],[1,0]] and Z=diag(1,−1), calculate [X,Z] explicitly and express it in terms of Y=[[0,−i],[i,0]]. What is its operator norm?",
+        "hint": "XZ and ZX differ by a sign.",
+        "answer": "[X,Z]=[[0,−2],[2,0]]=−2iY. Its operator norm is2 because Y is unitary."
+      },
+      {
+        "mode": "M",
+        "title": "Derive the local splitting error",
+        "task": "Expand exp(−iAδ)exp(−iBδ) and exp(−i(A+B)δ) through orderδ². Subtract them and identify the coefficient multiplying[A,B].",
+        "hint": "Keep AB and BA distinct.",
+        "answer": "Product second-order terms are−δ²(A²+B²)/2−δ²AB; exact terms include−δ²(A²+AB+BA+B²)/2. Difference is−δ²(AB−BA)/2+O(δ³)."
+      },
+      {
+        "mode": "P",
+        "title": "Verify the exact X-plus-Z propagator",
+        "task": "In NumPy set H=X+Z. For t=0,0.2,0.7,1.0, compare U from np.linalg.eigh(H) with cos(√2t)I−i sin(√2t)H/√2. Assert equality and U†U=I at atol=1e−12; compute P(1) from U|0⟩ and compare with sin²(√2t)/2.",
+        "hint": "eigh returns orthonormal eigenvectors in columns.",
+        "answer": "Both propagators and the probability formula agree for all specified times at the stated tolerance. Reconstruct as V@diag(exp(−1j*t*E))@V.conj().T."
+      },
+      {
+        "mode": "M",
+        "title": "Simulation checkpoint: signs and units",
+        "task": "Without notes, write U(t) for ħ=1, compute exp(−iπZ/2)|+⟩, and explain why assigning the same phase to both Z eigenstates would be wrong.",
+        "hint": "Z has energies+1 and−1.",
+        "answer": "U(t)=exp(−iHt). The requested state is−i|−⟩. The eigenstates acquire phases−i and+i, a relative phase ofπ; replacing them with one global phase loses observable dynamics."
+      },
+      {
+        "mode": "P",
+        "title": "Measure first-order convergence",
+        "task": "For H=X+Z,t=1 and r=4,8,16,32, compute Ur=[exp(−iX/r)exp(−iZ/r)]ʳ using the Pauli formula. Record operator-norm errors against the analytic exact U, using np.linalg.norm(Ur−U,2), and ratios e(r)/e(2r). Assert every Ur is unitary at atol=1e−12.",
+        "hint": "Use np.linalg.matrix_power for repeated steps; the asymptotic ratio should approach2.",
+        "answer": "For r=4,8,16,32, reference operator errors are approximately[0.176260968,0.087512728,0.043679211,0.021829964]. Adjacent ratios approach2, consistent with1/r scaling. Report your values at adequate precision. Unitarity alone does not imply the approximate dynamics are correct."
+      },
+      {
+        "mode": "P",
+        "title": "Compare symmetric second-order splitting",
+        "task": "Repeat H=X+Z,t=1,r=4,8,16,32 with Sr=[exp(−iX/(2r))exp(−iZ/r)exp(−iX/(2r))]ʳ. Report operator-norm errors and ratios, and compare with the first-order values at equal r. Count unmerged Pauli exponentials for both formulas.",
+        "hint": "Symmetry cancels the leading local second-order defect.",
+        "answer": "For r=4,8,16,32, reference errors are approximately[0.017272847,0.004286071,0.001069506,0.000267251]. Ratios approach4, consistent with1/r² scaling. These are smaller than first-order errors at equal r. Unmerged counts are3r versus2r; equal r is not equal primitive cost, and adjacent half-X factors can be merged."
+      },
+      {
+        "mode": "E",
+        "title": "Read an evolved observable",
+        "task": "For H=X+Z,input|0⟩,time t=π/(2√2), compute final amplitudes, P(1), and ⟨Z⟩.",
+        "hint": "Here√2t=π/2.",
+        "answer": "State−i(|0⟩+|1⟩)/√2; P(1)=1/2 and⟨Z⟩=0. The state is|+⟩ up to global phase."
+      },
+      {
+        "mode": "E",
+        "title": "Allocate an ideal error budget",
+        "task": "Assume a proven product-formula bound is2/r and a proven total synthesis-error bound is0.01. Using the triangle inequality, find the smallest integer r making their sum at most0.05. Ignore noise and shots for this calculation.",
+        "hint": "Solve2/r≤0.04 and keep the inequality non-strict.",
+        "answer": "r≥50, so50 is sufficient under the supplied bounds. The bound is conservative and says nothing about omitted noise or sampling uncertainty."
+      },
+      {
+        "mode": "E",
+        "title": "More steps can cost noisy fidelity",
+        "task": "Assume independent catastrophic failure probability p=0.001 per primitive gate and G=10r gates, with success defined as no failures. Compute no-failure probabilities for r=10 and r=100. Explain the tradeoff with an ideal splitting error proportional to1/r.",
+        "hint": "Use(1−p)^G rather than1−Gp when Gp is large.",
+        "answer": "Probabilities0.999¹⁰⁰≈0.904792 and0.999¹⁰⁰⁰≈0.367695. Larger r reduces ideal splitting error but lowers no-failure probability in this stated toy model; it does not establish a general hardware error law."
+      },
+      {
+        "mode": "M",
+        "title": "State preparation and measurement are part of simulation",
+        "task": "An algorithm promises an efficient circuit for exp(−iHt). Explain why this alone does not guarantee efficient estimation of the ground-state energy of H. Name the missing input-state condition and a measurement/precision requirement.",
+        "hint": "Efficient time evolution is not the same as preparing a ground state.",
+        "answer": "A suitable preparation needs adequate ground-state overlap, and phase/energy estimation needs resolvable precision plus enough repetitions. Ground-state preparation or tiny overlap may be difficult even when evolution is efficient."
+      },
+      {
+        "mode": "M",
+        "title": "Hamiltonian-simulation checkpoint",
+        "task": "Without notes, distinguish the exact evolution, first-order product formula, and symmetric second-order formula for H=A+B. State their ideal fixed-time convergence orders for bounded A,B, and list three different errors a numerical experiment should report separately.",
+        "hint": "Include ordering and avoid claiming that every source improves with r.",
+        "answer": "Exact exp(−i(A+B)t); first order[exp(−iAt/r)exp(−iBt/r)]ʳ with O(1/r) error; symmetric[exp(−iAt/(2r))exp(−iBt/r)exp(−iAt/(2r))]ʳ with O(1/r²). Separate splitting, synthesis/hardware, and finite-shot error; preparation error is another valid category."
+      }
+    ]
+  }
+]

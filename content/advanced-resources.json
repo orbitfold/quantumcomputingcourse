@@ -1,0 +1,53 @@
+{
+  "verified_on": "2026-12-07",
+  "verification_scope": "Primary-source pages or search results verified titles and destinations; YouTube playback and regional availability were not tested. Source mathematics is developed through original examples in the course, not copied from the sources.",
+  "videos": [
+    {
+      "id": "V4",
+      "title": "Density Matrices | Understanding Quantum Information & Computation | Lesson 09",
+      "provider": "Qiskit / IBM Quantum",
+      "url": "https://www.youtube.com/watch?v=CeK9ry8G8HQ",
+      "modules": [19,20,21,24,25],
+      "instructions": "For module19 watch the density-matrix lesson and pause to derive the qubit mixture and partial trace. For20–21 revisit the density-operator and measurement portions as prerequisites, then use the module-specific channel/benchmarking readings. For24–25 this is a prerequisite review, not a lesson covering VQE, cryptography, or complexity; use those modules' dedicated readings and the VQE video below."
+    },
+    {
+      "id": "V5",
+      "title": "Correcting Quantum Errors | Understanding Quantum Information & Computation | Lesson 13",
+      "provider": "Qiskit / IBM Quantum",
+      "url": "https://www.youtube.com/watch?v=OoQSdcKAIZc",
+      "modules": [22,23,26],
+      "instructions": "For22 derive a syndrome table before watching the explanation; for23 connect ideal correction to the extra demands of fault tolerance. In26 this is a resource-cost prerequisite review, not QSVT instruction; use the Simons QSVT recording below for the specialist topic."
+    },
+    {
+      "id": "VQE-extra",
+      "title": "VQE: Finding Ground State Energy on a Real Quantum Computer",
+      "provider": "Qiskit / IBM Quantum",
+      "url": "https://www.youtube.com/watch?v=uOvITnNq9nk",
+      "modules": [24],
+      "instructions": "Watch after deriving the one-qubit energy landscape. Focus on the objective, ansatz, and measurements. SDK/hardware demonstrations are optional and APIs may differ from the recording; every required exercise uses NumPy locally."
+    },
+    {
+      "id": "QSVT-extra",
+      "title": "Quantum Singular Value Transformation and Its Algorithmic Applications",
+      "provider": "Simons Institute for the Theory of Computing",
+      "url": "https://www.youtube.com/watch?v=4DGNgayZPj8",
+      "source_page": "https://simons.berkeley.edu/talks/quantum-singular-value-transformation-its-algorithmic-applications",
+      "modules": [26],
+      "instructions": "Advanced extension: watch the block-encoding/polynomial-transform overview after solving the scalar and diagonal examples. Full phase synthesis is outside this course's introductory module; do not treat necessary boundedness/parity checks as a complete realizability proof."
+    }
+  ],
+  "readings": [
+    {"title":"General formulation of quantum information","url":"https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information","modules":[19,20,21,25],"access":"free"},
+    {"title":"Quantum channel basics","url":"https://quantum.cloud.ibm.com/learning/en/courses/general-formulation-of-quantum-information/quantum-channels/quantum-channel-basics","modules":[20],"access":"free"},
+    {"title":"John Preskill's quantum computation lecture notes","url":"https://www.preskill.caltech.edu/ph229/","modules":[19,20,22,23,25],"access":"free","topics":"Density operators, channels, error correction, fault tolerance, and information theory; follow topic/chapter links rather than assuming course-year syllabus equivalence."},
+    {"title":"Robust randomized benchmarking of quantum processes","authors":"Easwar Magesan, Jay M. Gambetta, Joseph Emerson","url":"https://arxiv.org/abs/1009.3639","modules":[21],"access":"free preprint"},
+    {"title":"Correcting quantum errors","url":"https://quantum.cloud.ibm.com/learning/en/courses/foundations-of-quantum-error-correction/correcting-quantum-errors/introduction","modules":[22],"access":"free"},
+    {"title":"Fault-tolerant quantum computation","authors":"John Preskill","url":"https://arxiv.org/abs/quant-ph/9712048","modules":[23],"access":"free preprint","topics":"Foundational concepts, not current hardware forecasts."},
+    {"title":"Variational Quantum Eigensolver","url":"https://quantum.cloud.ibm.com/learning/en/courses/quantum-diagonalization-algorithms/vqe","modules":[24],"access":"free"},
+    {"title":"The Variational Quantum Eigensolver: a review of methods and best practices","authors":"Jules Tilly et al.","url":"https://arxiv.org/abs/2111.05176","modules":[24],"access":"free preprint"},
+    {"title":"Quantum Key Distribution","url":"https://quantum.cloud.ibm.com/learning/en/modules/computer-science/quantum-key-distribution","modules":[25],"access":"free","topics":"Ideal BB84 concepts; hardware execution optional. No claim that an intercept-resend exercise is a complete security proof."},
+    {"title":"Quantum Computing: Lecture Notes","authors":"Ronald de Wolf","url":"https://arxiv.org/abs/1907.09415","modules":[25],"access":"free preprint"},
+    {"title":"Quantum singular value transformation and beyond: exponential improvements for quantum matrix arithmetics","authors":"András Gilyén, Yuan Su, Guang Hao Low, Nathan Wiebe","url":"https://arxiv.org/abs/1806.01838","modules":[26],"access":"free preprint","topics":"Definition and precise theorem conditions; advanced extension beyond the introductory exercises."},
+    {"title":"Lecture Notes on Quantum Algorithms for Scientific Computation","authors":"Lin Lin","url":"https://arxiv.org/abs/2201.08309","modules":[26],"access":"free preprint","topics":"Block encoding, QSVT, linear systems, access/output assumptions."}
+  ]
+}

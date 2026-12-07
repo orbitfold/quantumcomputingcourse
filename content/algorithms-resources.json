@@ -1,0 +1,156 @@
+{
+  "checked_on": "2026-12-07",
+  "verification": "Official course pages and video search metadata checked. YouTube playback and complete video contents were not tested. Preskill playlist URL was obtained from the official course page; the playlist itself was not fetchable by the browsing tool.",
+  "videos": [
+    {
+      "code": "V2",
+      "title": "John Watrous / Qiskit — Quantum Query Algorithms, Lesson05",
+      "url": "https://www.youtube.com/watch?v=2wticzHE1vs",
+      "modules": [
+        12,
+        13
+      ],
+      "instructions": "Module12: 5:19–51:53 (query model, kickback, Deutsch–Jozsa, Bernstein–Vazirani). Module13: 51:53–1:18:14 (Simon and classical postprocessing). Pause before each analysis to predict the output distribution.",
+      "source": "https://www.youtube.com/watch?v=2wticzHE1vs"
+    },
+    {
+      "code": "V3",
+      "title": "John Watrous / Qiskit — Phase Estimation and Factoring, Lesson07",
+      "url": "https://www.youtube.com/watch?v=4nT0BTUxhJY",
+      "modules": [
+        15,
+        16,
+        17
+      ],
+      "instructions": "Across modules15–17, watch the Fourier-transform, phase-estimation, and factoring explanations in that order. Before resuming each derivation, write the sign convention and what the measured integer means. No hardware run is required.",
+      "source": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/introduction"
+    },
+    {
+      "code": "V20",
+      "title": "John Preskill — Quantum Computation, lectures11–12: circuits and universal gates",
+      "url": "https://www.youtube.com/playlist?list=PL0ojjrEqIyPy-1RRD8cTD_lF1hflo89Iu",
+      "modules": [
+        10
+      ],
+      "instructions": "Select lectures11 and12 in the officially linked2020 course playlist. Focus on circuit conventions, universal families, and exact versus approximate synthesis; the full universality proof is optional extension.",
+      "source": "https://preskill.caltech.edu/ph219/ph219_2020-21.html"
+    },
+    {
+      "code": "V21",
+      "title": "John Watrous / Qiskit — Entanglement in Action, Lesson04",
+      "url": "https://www.youtube.com/watch?v=GSsElSQgMbU",
+      "modules": [
+        11
+      ],
+      "instructions": "Watch7:27–30:54 for teleportation and30:54–40:26 for superdense coding. Reproduce the four measurement branches before looking at the explanation. The later CHSH section is optional review/extension.",
+      "source": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/introduction"
+    },
+    {
+      "code": "V22",
+      "title": "John Watrous / Qiskit — Grover’s Algorithm, Lesson08",
+      "url": "https://www.youtube.com/watch?v=hnpjC8WQVrQ",
+      "modules": [
+        14
+      ],
+      "instructions": "Watch the oracle, diffusion, and rotation analyses. Pause to work N=4,M=1 and predict what a second iteration will do. Compare query counts with full gate costs.",
+      "source": "https://www.youtube.com/watch?v=hnpjC8WQVrQ"
+    },
+    {
+      "code": "V23",
+      "title": "John Preskill — Quantum Computation, lecture17: quantum simulation",
+      "url": "https://www.youtube.com/playlist?list=PL0ojjrEqIyPy-1RRD8cTD_lF1hflo89Iu",
+      "modules": [
+        18
+      ],
+      "instructions": "Select lecture17 in the official2020 course playlist and use the linked lecture17 slides. Concentrate on product formulas, accumulated error, and the state-preparation qualification.",
+      "source": "https://preskill.caltech.edu/ph219/ph219_2020-21.html"
+    }
+  ],
+  "readings": [
+    {
+      "title": "Preskill lecture-note index",
+      "url": "https://preskill.caltech.edu/ph229/",
+      "modules": [
+        10
+      ],
+      "access": "Free",
+      "selection": "Quantum circuits and universal gates in Chapter6."
+    },
+    {
+      "title": "IBM — Entanglement in action",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information/entanglement-in-action/introduction",
+      "modules": [
+        11
+      ],
+      "access": "Free",
+      "selection": "Teleportation and superdense coding."
+    },
+    {
+      "title": "IBM — Fundamentals of Quantum Algorithms",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms",
+      "modules": [
+        12,
+        13
+      ],
+      "access": "Free",
+      "selection": "Quantum query algorithms: Deutsch–Jozsa, Bernstein–Vazirani, Simon."
+    },
+    {
+      "title": "IBM — Grover’s algorithm",
+      "url": "https://quantum.cloud.ibm.com/learning/en/modules/computer-science/grovers",
+      "modules": [
+        14
+      ],
+      "access": "Free",
+      "selection": "Mathematical introduction and predicate-oracle discussion. SDK/hardware portions optional."
+    },
+    {
+      "title": "IBM — Quantum Fourier transform",
+      "url": "https://eu-de.quantum.cloud.ibm.com/learning/en/modules/computer-science/qft",
+      "modules": [
+        15
+      ],
+      "access": "Free",
+      "selection": "Fourier definition and bit-order conventions; adapt to this course’s MSB-first notation."
+    },
+    {
+      "title": "IBM — Phase-estimation procedure",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/phase-estimation-procedure",
+      "modules": [
+        15,
+        16
+      ],
+      "access": "Free",
+      "selection": "Controlled powers, inverse Fourier transform, exact and approximate phases."
+    },
+    {
+      "title": "IBM — Shor’s algorithm",
+      "url": "https://quantum.cloud.ibm.com/learning/en/courses/fundamentals-of-quantum-algorithms/phase-estimation-and-factoring/shor-algorithm",
+      "modules": [
+        17
+      ],
+      "access": "Free",
+      "selection": "Order finding, modular arithmetic, and classical factor extraction."
+    },
+    {
+      "title": "Preskill — Quantum algorithms notes",
+      "url": "https://www.preskill.caltech.edu/ph219/chap6_20_6A_2022.pdf",
+      "modules": [
+        13,
+        14,
+        18
+      ],
+      "access": "Free",
+      "selection": "Hidden subgroups, quantum search, and Section6.8 quantum simulation."
+    },
+    {
+      "title": "Preskill — Lecture17 quantum-simulation slides",
+      "url": "https://www.preskill.caltech.edu/ph219/Ph-CS-219A-Slides-2020/Ph-CS-219A-Lecture-17-Quantum-Simulation.pdf",
+      "modules": [
+        18
+      ],
+      "access": "Free",
+      "selection": "Local terms, product formulas, and energy-estimation caveats."
+    }
+  ]
+}
