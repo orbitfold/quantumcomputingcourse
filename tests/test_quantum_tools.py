@@ -38,6 +38,21 @@ class SimulatorTests(unittest.TestCase):
                 self.assertAlmostEqual(np.trace(rho).real,1)
                 self.assertGreaterEqual(np.linalg.eigvalsh(rho).min(),-1e-12)
 
+    def test_local_noise_matches_independent_tensor_kraus_sum(self):
+        # Compare sequential local channels with all 4^3 joint Pauli branches.
+        from itertools import product
+        p=.03
+        state=np.array([1,1j,2,-1,0,1,-1j,2j],dtype=complex)
+        state/=np.linalg.norm(state)
+        rho=np.outer(state,state.conj())
+        weights=[1-p,p/3,p/3,p/3]
+        paulis=[I,X,Y,Z]
+        expected=np.zeros((8,8),dtype=complex)
+        for a,b,c in product(range(4),repeat=3):
+            operator=np.kron(np.kron(paulis[a],paulis[b]),paulis[c])
+            expected+=weights[a]*weights[b]*weights[c]*(operator@rho@operator.conj().T)
+        np.testing.assert_allclose(local_pauli_noise(rho,p,3),expected,atol=1e-12)
+
     def test_wilson_endpoints(self):
         lo,hi=wilson_interval(0,100)
         self.assertAlmostEqual(lo,0)

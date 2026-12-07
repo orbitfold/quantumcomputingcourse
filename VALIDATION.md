@@ -22,6 +22,8 @@ The course is designed for broad understanding. Specialist topics in later modul
 
 ## Release verification
 
-The release audit executed every required Python exercise's numerical reference checks:27 foundation exercises,19 algorithm exercises,16 advanced exercises, and the final capstone. The foundations script additionally checks76 other numerical exercises (103 numbered exercises total). The other audit scripts also test selected mathematical targets; they do not claim exhaustive proof coverage. Five simulator tests and three hosting-adapter tests passed.
+The release audit executed every required Python exercise's numerical reference checks:27 foundation exercises,19 algorithm exercises,16 advanced exercises, and the final capstone. The foundations script additionally checks76 other numerical exercises (103 numbered exercises total). The other audit scripts also test selected mathematical targets; they do not claim exhaustive proof coverage. Six simulator tests and three hosting-adapter tests passed.
 
 The built site has38 HTML pages. Its checker passed3,702 local link/asset checks and verified all365 exercise/hint/answer sections. Headless Chrome checks passed at desktop1440px and mobile390px: filters, search, exercise navigation, answer disclosure, completion and note persistence, JSON backup export/import, malformed and cross-course backup rejection, deep links, reading without JavaScript, and direct-file search. The qubit explorer correctly changes X-basis probabilities with phase while leaving Z probabilities fixed for equatorial states. Desktop and mobile screenshots were inspected; no browser JavaScript errors were observed.
+
+The local-noise implementation was additionally compared with an independent sum over all64 joint three-qubit Pauli branches on an asymmetric complex state. This checks the noise composition directly, beyond checking only matrix invariants or the noiseless limit.
